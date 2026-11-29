@@ -1,0 +1,171 @@
+/* A classroom chalkboard: chalk-white text, yellow chalk for Golu, a wooden tray for the controls. */
+:root {
+  --board: #1e3d33;
+  --board-dark: #152d25;
+  --chalk: #f6f3e6;
+  --chalk-soft: #bfd3c9;
+  --yellow: #f4c542;
+  --brick: #c9431f;
+  --wood: #a9825a;
+  --ink: #22262b;
+  --display: 'Baloo 2', 'Baloo Thambi 2', 'Mukta', system-ui, sans-serif;
+  --body: 'Mukta', 'Mukta Malar', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--board);
+  color: var(--chalk);
+  font: 400 1.0625rem/1.5 var(--body);
+}
+
+main { max-width: 30rem; margin: 0 auto; padding: 0.75rem 1rem 2rem; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+h1, h2 { font-family: var(--display); line-height: 1.2; margin: 0.25rem 0; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.5rem; }
+
+.screen { display: flex; flex-direction: column; gap: 0.85rem; }
+
+button, input { font: inherit; }
+
+button {
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.9rem;
+  border: 2px solid transparent;
+  cursor: pointer;
+  font-weight: 600;
+}
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
+.primary { background: var(--brick); color: #fff; font-size: 1.15rem; }
+.secondary { background: transparent; color: var(--chalk); border-color: var(--chalk-soft); }
+.link { background: none; color: var(--chalk); text-decoration: underline; padding-inline: 0.5rem; }
+
+/* Golu */
+.golu { width: min(46vw, 11rem); margin: 0.25rem auto 0.5rem; }
+.golu svg { display: block; width: 100%; height: auto; }
+.golu .head { fill: var(--yellow); }
+.golu .ear { fill: var(--brick); transform-box: fill-box; transform-origin: center; }
+.golu .eye { fill: #fff; }
+.golu .pupil { fill: var(--ink); transition: transform 0.2s; }
+.golu .mouth { fill: var(--brick); transform-box: fill-box; transform-origin: center; }
+.golu[data-mood='listening'] .ear { animation: perk 0.9s ease-in-out infinite alternate; }
+.golu[data-mood='thinking'] .pupil { transform: translate(4px, -10px); }
+.golu[data-mood='speaking'] .mouth { animation: talk 0.28s ease-in-out infinite alternate; }
+.golu[data-mood='happy'] .mouth { transform: scale(1.5, 1.15); }
+body.on-report .golu { display: none; }
+
+@keyframes perk { to { transform: scale(1.18); } }
+@keyframes talk { to { transform: scaleY(1.7); } }
+
+/* Start screen */
+.tagline { font: 500 1.25rem/1.4 var(--display); text-align: center; margin: 0; }
+.languages { border: 0; padding: 0; margin: 0; display: flex; gap: 0.75rem; }
+.languages legend { margin-bottom: 0.4rem; padding: 0; }
+.languages label { flex: 1; position: relative; }
+.languages input { position: absolute; opacity: 0; }
+.languages span {
+  display: block;
+  text-align: center;
+  padding: 0.7rem;
+  border: 2px solid var(--chalk-soft);
+  border-radius: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.languages input:checked + span { background: var(--chalk); color: var(--board); border-color: var(--chalk); }
+.languages input:focus-visible + span { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.consent { display: flex; gap: 0.75rem; align-items: flex-start; }
+.consent input { width: 1.5rem; height: 1.5rem; flex: none; margin-top: 0.2rem; accent-color: var(--brick); }
+.note { margin: 0; color: var(--yellow); }
+.note:empty { display: none; }
+
+/* Lesson screen */
+.bubble {
+  position: relative;
+  margin: 0.5rem 0 0;
+  padding: 1rem 1.1rem;
+  background: #fff;
+  color: var(--board-dark);
+  border-radius: 1.25rem;
+  font: 500 1.25rem/1.45 var(--display);
+}
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: -0.6rem;
+  left: calc(50% - 0.7rem);
+  border: 0.7rem solid transparent;
+  border-top: 0;
+  border-bottom-color: #fff;
+}
+
+.progress { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4rem; list-style: none; padding: 0; margin: 0; }
+.progress li { height: 0.45rem; border-radius: 1rem; background: var(--board-dark); }
+.progress li.done { background: var(--yellow); }
+.progress li.now { background: var(--chalk); }
+
+.transcript { margin: 0; border-left: 4px solid var(--yellow); padding-left: 0.75rem; }
+.transcript strong { display: block; color: var(--chalk-soft); font-weight: 400; }
+
+.panel { background: var(--board-dark); border-radius: 1rem; padding: 0.75rem; }
+.panel p { margin: 0 0 0.6rem; }
+.row { display: flex; gap: 0.6rem; justify-content: center; }
+.panel .row button { flex: 1; }
+.choice-list { display: grid; gap: 0.5rem; }
+.choice-list button { background: var(--chalk); color: var(--board-dark); text-align: left; }
+
+.tray {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  border-top: 0.5rem solid var(--wood);
+  border-radius: 0.3rem;
+  padding-top: 1rem;
+}
+.mic {
+  width: 6rem;
+  height: 6rem;
+  border-radius: 50%;
+  background: var(--brick);
+  border: 4px solid var(--chalk);
+  display: grid;
+  place-items: center;
+}
+.mic svg { width: 3rem; height: 3rem; fill: #fff; }
+.mic.live { background: var(--yellow); }
+.mic.live svg { fill: var(--ink); }
+.mic-label { margin: 0; font-weight: 600; }
+
+.type-form { width: 100%; }
+.type-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0.9rem;
+  padding: 0 0.9rem;
+}
+
+/* Parent report */
+.idea-list { list-style: none; padding: 0; margin: 0; }
+.idea-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.65rem 0; border-bottom: 1px dashed var(--chalk-soft); }
+.idea-list span::first-letter { text-transform: uppercase; }
+h2:focus { outline: none; }
+.idea-list .strong b { color: var(--yellow); }
+.idea-list .practice b { color: #ffb59f; }
+
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--yellow); color: var(--ink); text-align: center; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

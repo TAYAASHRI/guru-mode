@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e3d33">
+  <title>Guru Mode: Learn by Teaching Golu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Mukta:wght@400;600&family=Baloo+Thambi+2:wght@500;700&family=Mukta+Malar:wght@400;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <p id="offline" class="banner" role="alert" data-t="offline" hidden></p>
+
+  <main>
+    <header class="top">
+      <h1>Guru Mode</h1>
+      <button id="home" class="link" type="button" data-t="home" hidden></button>
+    </header>
+
+    <!-- Golu is shared by the start and lesson screens -->
+    <div id="golu" class="golu" data-mood="idle" aria-hidden="true">
+      <svg viewBox="0 0 200 170">
+        <ellipse class="ear ear-left" cx="30" cy="92" rx="22" ry="32"/>
+        <ellipse class="ear ear-right" cx="170" cy="92" rx="22" ry="32"/>
+        <circle class="head" cx="100" cy="86" r="74"/>
+        <ellipse class="eye" cx="74" cy="70" rx="17" ry="20"/>
+        <ellipse class="eye" cx="126" cy="70" rx="17" ry="20"/>
+        <circle class="pupil" cx="77" cy="74" r="8"/>
+        <circle class="pupil" cx="123" cy="74" r="8"/>
+        <ellipse class="mouth" cx="100" cy="116" rx="17" ry="10"/>
+      </svg>
+    </div>
+
+    <section id="start" class="screen">
+      <p class="tagline" data-t="tagline"></p>
+      <fieldset class="languages">
+        <legend data-t="langLabel"></legend>
+        <label><input type="radio" name="lang" value="en" checked><span>English</span></label>
+        <label><input type="radio" name="lang" value="hi"><span lang="hi">हिन्दी</span></label>
+        <label><input type="radio" name="lang" value="ta"><span lang="ta">தமிழ்</span></label>
+      </fieldset>
+      <label class="consent">
+        <input id="consent" type="checkbox">
+        <span data-t="consent"></span>
+      </label>
+      <button id="begin" class="primary" type="button" data-t="start" disabled></button>
+      <button id="resume" class="secondary" type="button" data-t="resume" hidden></button>
+      <button id="review" class="secondary" type="button" data-t="next" hidden></button>
+      <button id="lastReport" class="secondary" type="button" data-t="seeReport" hidden></button>
+      <button id="erase" class="link" type="button" data-t="erase" hidden></button>
+      <p id="note" class="note" role="status"></p>
+    </section>
+
+    <section id="lesson" class="screen" hidden>
+      <p id="line" class="bubble" aria-live="polite"></p>
+      <ol id="progress" class="progress"></ol>
+
+      <p id="transcript" class="transcript" aria-live="polite" hidden>
+        <strong data-t="heard"></strong>
+        <span id="heardText"></span>
+      </p>
+
+      <div id="confirm" class="panel" hidden>
+        <p data-t="confirm"></p>
+        <div class="row">
+          <button id="confirmYes" class="primary" type="button" data-t="yes"></button>
+          <button id="confirmNo" class="secondary" type="button" data-t="sayAgain"></button>
+        </div>
+      </div>
+
+      <p id="problem" class="note" role="alert"></p>
+
+      <div id="choices" class="panel" hidden>
+        <p data-t="choose"></p>
+        <div id="choiceList" class="choice-list"></div>
+      </div>
+
+      <button id="hintButton" class="secondary" type="button" data-t="hint" hidden></button>
+
+      <div class="tray">
+        <button id="mic" class="mic" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.100A7 7 0 0 0 19 11z"/></svg>
+        </button>
+        <p id="micLabel" class="mic-label"></p>
+        <div class="row">
+          <button id="hear" class="link" type="button" data-t="hearAgain"></button>
+          <button id="typeToggle" class="link" type="button" data-t="type" aria-expanded="false"></button>
+        </div>
+        <form id="typeForm" class="type-form" hidden>
+          <label for="typed" data-t="typeLabel"></label>
+          <div class="row">
+            <input id="typed" type="text" autocomplete="off" maxlength="300">
+            <button class="primary" type="submit" data-t="send"></button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="report" class="screen" hidden>
+      <h2 data-t="reportTitle" tabindex="-1"></h2>
+      <p id="reportText" class="bubble"></p>
+      <ul id="ideaList" class="idea-list"></ul>
+      <p id="recapText"></p>
+      <button id="play" class="primary" type="button" data-t="play"></button>
+      <button id="nextSession" class="secondary" type="button" data-t="next"></button>
+    </section>
+  </main>
+
+  <script src="lesson.js"></script>
+  <script src="matcher.js"></script>
+  <script src="voice.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

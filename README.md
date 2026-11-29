@@ -1,0 +1,82 @@
+# Guru Mode: Learn by Teaching Golu
+
+A voice-first lesson where the child is the teacher and Golu, a curious character, is the student.
+Built by **Team NEXORA** (Tayaa Shri G P, Sujithra Sivakumar, Lathika) for the Scaler x Wispr Flow hackathon, Education track.
+
+## The problem
+
+A child can memorise a lesson and still struggle to explain or use it. Guru Mode asks the child to explain it aloud, answer "why" and "how" questions, and catch a mistake.
+
+## Run it
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000** in Google Chrome.
+
+- No secret keys, no `.env` file and no packages to install.
+- Without Docker: `node server.js` (Node 18 or newer).
+- The microphone works on `localhost` or an `https` address.
+- No microphone? Use **Type instead**. The whole lesson works by typing.
+
+## Try the core flow (about 3 minutes)
+
+1. Choose English, Hindi or Tamil, tick the parent consent box and tap **Teach Golu**.
+2. Tap the microphone and answer:
+
+| Golu asks | Sample answer |
+|---|---|
+| What will you teach me? | I'll teach you magnets |
+| What do magnets do? | They pull iron things |
+| How can I check my spoon? | Bring a magnet near and see if it sticks |
+| Two north poles come close? | They push away |
+| All metals stick, right? | Say **yes** and tap **Yes** to get a hint, then: No, aluminium doesn't |
+| Teach me once more | Magnets attract iron, like poles repel |
+
+3. Hear the parent report, then tap **Start next session**. Golu returns to the difficult idea.
+
+Mixed language also works: *"Magnet iron ko kheenchta hai"* or *"Magnet iron ah ottum"*. A Tamil spoken voice depends on the device; every line is also shown on screen.
+
+## When things go wrong
+
+| Situation | What the app does |
+|---|---|
+| Noise or very low confidence | Asks to repeat; after two failures offers answer buttons and typing |
+| Doubtful or wrong-sounding answer | Shows what it heard and asks the child to confirm before judging |
+| Self-correction ("attract, no, repel") | Uses the latest claim |
+| Eight seconds of silence | Offers a hint |
+| Off-topic speech or outside question | Returns to the lesson, or says to ask the teacher |
+| Microphone blocked or unsupported browser | Explains the fix and opens typing |
+| Internet lost | Shows a message and keeps the current step |
+
+## How it works
+
+| File | Job |
+|---|---|
+| `app.js` | Lesson flow, screens, saved progress |
+| `matcher.js` | Judges answers by meaning in English, Hindi, Tamil and mixed speech |
+| `lesson.js` | Lesson notes, Golu's lines and the parent report |
+| `voice.js` | Speech recognition and speech output |
+| `server.js` | Small web server on port 3000 |
+| `test.js` | Answer and report checks: `node test.js` |
+
+## What it depends on
+
+| Service | If it gets costly or stops |
+|---|---|
+| Browser speech recognition (Web Speech API; Chrome uses an online Google service) | Typing and answer buttons still work. `voice.js` is the only file to change for another speech service. |
+| Browser text-to-speech | Every line is also shown on screen. Hindi and Tamil voices depend on the device. |
+| Google Fonts (looks only) | The app falls back to the device font. |
+
+No paid AI model is used. Answers are checked with word and meaning rules inside the browser.
+
+## Privacy
+
+The app does not record or store audio, and does not save what the child said. Only lesson progress is kept in the browser, and it can be deleted from the start screen. The browser's speech service processes the voice to turn it into text.
+
+## Current limits
+
+- One lesson (magnets) in English, Hindi and Tamil.
+- Rule-based checking can miss unusual wording. This is why the child confirms before an answer is marked wrong.
+- Not yet tested with children. A five-child pilot with parental consent is planned.
