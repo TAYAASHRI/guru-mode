@@ -105,3 +105,9 @@ const states = ['strong', 'practice', undefined];
 });
 
 console.log(`All ${passed} checks passed.`);
+
+// Every language must have the same set of words, so no screen shows "undefined".
+const shape = (value) => (typeof value === 'object' && !Array.isArray(value)
+  ? Object.keys(value).sort().map((key) => [key, shape(value[key])]) : typeof value);
+['hi', 'ta'].forEach((lang) => assert.deepStrictEqual(shape(Lesson[lang]), shape(Lesson.en), `${lang} is missing words`));
+console.log('All three languages are complete.');

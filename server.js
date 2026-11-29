@@ -13,6 +13,7 @@ const FILES = {
   '/lesson.js': ['lesson.js', 'text/javascript'],
   '/matcher.js': ['matcher.js', 'text/javascript'],
   '/voice.js': ['voice.js', 'text/javascript'],
+  '/lab.js': ['lab.js', 'text/javascript'],
   '/app.js': ['app.js', 'text/javascript']
 };
 

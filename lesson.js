@@ -325,6 +325,70 @@
     }
   };
 
+  // Words for the notebook, Magnet Lab, history, slow voice and sharing.
+  Object.assign(en.ui, {
+    slow: 'Slow voice', lab: 'Open the Magnet Lab', notebook: 'Golu’s notebook', share: 'Share report',
+    copied: 'Report copied. Paste it in a message.', shareFail: 'Sharing is not available. Press and hold the report to copy it.',
+    history: 'Past sessions', historyLine: '{date}: {n} of {total} ideas explained well',
+    learned: 'Golu has learned {n} of {total} ideas', notYet: 'Golu has not learned this yet.', back: 'Back'
+  });
+  en.note = {
+    materials: 'Magnets attract iron, nickel and cobalt.',
+    testing: 'Bring a magnet near. If the object is attracted, it is magnetic.',
+    poles: 'Like poles repel. Unlike poles attract.',
+    metals: 'Not every metal sticks. Aluminium and copper are not attracted.'
+  };
+  en.lab = {
+    title: 'Magnet Lab', intro: 'Pick a thing. Guess first, then watch.', ask: 'Will the {name} stick?',
+    will: 'It will stick', wont: 'It will not stick', right: 'You guessed it!', look: 'Look what happened!',
+    sticks: 'The {name} sticks to the magnet.', stays: 'The {name} does not stick.',
+    polesTitle: 'Two magnets', same: 'North near north', opposite: 'North near south',
+    repel: 'Two north poles push each other away.', attract: 'North and south poles pull together.',
+    names: { nail: 'iron nail', key: 'iron key', foil: 'aluminium foil', wire: 'copper wire', stick: 'wooden stick', button: 'plastic button' }
+  };
+
+  Object.assign(hi.ui, {
+    slow: 'धीमी आवाज़', lab: 'चुंबक प्रयोगशाला खोलें', notebook: 'गोलू की कॉपी', share: 'रिपोर्ट भेजें',
+    copied: 'रिपोर्ट कॉपी हो गई। इसे संदेश में चिपकाएँ।', shareFail: 'यहाँ भेजना उपलब्ध नहीं है। कॉपी करने के लिए रिपोर्ट को दबाकर रखें।',
+    history: 'पिछले सत्र', historyLine: '{date}: {total} में से {n} बातें अच्छे से समझाईं',
+    learned: 'गोलू ने {total} में से {n} बातें सीखीं', notYet: 'गोलू ने यह अभी नहीं सीखा।', back: 'वापस'
+  });
+  hi.note = {
+    materials: 'चुंबक लोहा, निकल और कोबाल्ट को खींचता है।',
+    testing: 'चुंबक पास ले जाओ। चीज़ खिंचे तो वह चुंबकीय है।',
+    poles: 'एक जैसे ध्रुव दूर धकेलते हैं। अलग ध्रुव खींचते हैं।',
+    metals: 'हर धातु नहीं चिपकती। एल्युमिनियम और तांबा नहीं खिंचते।'
+  };
+  hi.lab = {
+    title: 'चुंबक प्रयोगशाला', intro: 'एक चीज़ चुनो। पहले अंदाज़ा लगाओ, फिर देखो।', ask: 'क्या यह चिपकेगा: {name}?',
+    will: 'चिपकेगा', wont: 'नहीं चिपकेगा', right: 'सही अंदाज़ा!', look: 'देखो क्या हुआ!',
+    sticks: 'चुंबक से चिपकता है: {name}।', stays: 'चुंबक से नहीं चिपकता: {name}।',
+    polesTitle: 'दो चुंबक', same: 'उत्तर के पास उत्तर', opposite: 'उत्तर के पास दक्षिण',
+    repel: 'दो उत्तरी ध्रुव एक-दूसरे को दूर धकेलते हैं।', attract: 'उत्तरी और दक्षिणी ध्रुव पास खिंचते हैं।',
+    names: { nail: 'लोहे की कील', key: 'लोहे की चाबी', foil: 'एल्युमिनियम की पन्नी', wire: 'तांबे का तार', stick: 'लकड़ी की डंडी', button: 'प्लास्टिक का बटन' }
+  };
+
+  Object.assign(ta.ui, {
+    slow: 'மெதுவான குரல்', lab: 'காந்த ஆய்வகத்தைத் திற', notebook: 'கோலுவின் குறிப்பேடு', share: 'அறிக்கையைப் பகிர்',
+    copied: 'அறிக்கை நகலெடுக்கப்பட்டது. செய்தியில் ஒட்டவும்.', shareFail: 'பகிர்வு வசதி இல்லை. நகலெடுக்க அறிக்கையை அழுத்திப் பிடிக்கவும்.',
+    history: 'முந்தைய அமர்வுகள்', historyLine: '{date}: {total} கருத்துகளில் {n} நன்றாக விளக்கப்பட்டன',
+    learned: '{total} கருத்துகளில் {n} கருத்துகளைக் கோலு கற்றுக்கொண்டான்', notYet: 'கோலு இதை இன்னும் கற்கவில்லை.', back: 'பின்செல்'
+  });
+  ta.note = {
+    materials: 'காந்தம் இரும்பு, நிக்கல், கோபால்ட் ஆகியவற்றை ஈர்க்கும்.',
+    testing: 'காந்தத்தை அருகில் கொண்டு வா. பொருள் ஈர்க்கப்பட்டால் அதற்குக் காந்தத்தன்மை உண்டு.',
+    poles: 'ஒத்த துருவங்கள் விலக்கும். எதிர் துருவங்கள் ஈர்க்கும்.',
+    metals: 'எல்லா உலோகமும் ஒட்டாது. அலுமினியமும் செம்பும் ஈர்க்கப்படாது.'
+  };
+  ta.lab = {
+    title: 'காந்த ஆய்வகம்', intro: 'ஒரு பொருளைத் தேர்வு செய். முதலில் ஊகி, பிறகு பார்.', ask: 'இது ஒட்டுமா: {name}?',
+    will: 'ஒட்டும்', wont: 'ஒட்டாது', right: 'சரியாக ஊகித்தாய்!', look: 'என்ன நடந்தது என்று பார்!',
+    sticks: 'காந்தத்தில் ஒட்டுகிறது: {name}.', stays: 'காந்தத்தில் ஒட்டவில்லை: {name}.',
+    polesTitle: 'இரண்டு காந்தங்கள்', same: 'வடக்கின் அருகில் வடக்கு', opposite: 'வடக்கின் அருகில் தெற்கு',
+    repel: 'இரண்டு வட துருவங்கள் ஒன்றையொன்று விலக்கும்.', attract: 'வட துருவமும் தென் துருவமும் ஈர்த்துக்கொள்ளும்.',
+    names: { nail: 'இரும்பு ஆணி', key: 'இரும்புச் சாவி', foil: 'அலுமினியத் தாள்', wire: 'செம்புக் கம்பி', stick: 'மரக் குச்சி', button: 'பிளாஸ்டிக் பொத்தான்' }
+  };
+
   // Builds the short spoken report from the result of each idea.
   function buildReport(lang, results) {
     const pack = { en, hi, ta }[lang] || en;

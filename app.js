@@ -11,8 +11,12 @@
   let listenFailures = 0;
   let micUnavailable = !Voice.supported;
 
-  function fresh(lang) {
-    return { lang, queue: [], index: 0, results: {}, review: false, active: false, finished: false };
+  // A new lesson keeps the language, voice speed and history of past sessions.
+  function fresh(lang, keep = {}) {
+    return {
+      lang, slow: keep.slow || false, history: keep.history || [],
+      queue: [], index: 0, results: {}, review: false, active: false, finished: false
+    };
   }
   // Everything that resets when Golu asks a new question.
   function freshTurn() {
@@ -45,20 +49,27 @@
       el.textContent = pack().ui[el.dataset.t];
     });
     document.querySelector(`input[name="lang"][value="${state.lang}"]`).checked = true;
+    document.querySelectorAll('input.slow').forEach((box) => { box.checked = Boolean(state.slow); });
+    Voice.setSlow(state.slow);
     $('mic').setAttribute('aria-label', pack().ui.tap);
     $('micLabel').textContent = pack().ui.tap;
     $('progress').setAttribute('aria-label', pack().ui.progress);
   }
 
   function show(screen) {
-    ['start', 'lesson', 'report'].forEach((id) => { $(id).hidden = id !== screen; });
-    document.body.classList.toggle('on-report', screen === 'report');
+    ['start', 'lesson', 'report', 'notebook', 'lab'].forEach((id) => { $(id).hidden = id !== screen; });
+    document.body.classList.toggle('small-golu', screen === 'report' || screen === 'lab');
+    document.body.classList.toggle('no-golu', screen === 'notebook');
     $('home').hidden = screen === 'start';
     window.scrollTo(0, 0);
   }
 
-  function mood(name) {
-    $('golu').dataset.mood = name;
+  // Golu's expression, and whether he is listening or speaking.
+  function face(name) {
+    $('golu').dataset.face = name;
+  }
+  function act(name) {
+    $('golu').dataset.act = name;
   }
 
   function quiet() {
@@ -67,20 +78,29 @@
     Voice.cancel();
     Voice.stopSpeaking();
     setListening(false);
-    mood('idle');
+    act('none');
   }
 
-  // Golu shows and speaks a line, then waits for the child.
-  async function say(text, waitForChild = true) {
-    clearTimeout(silenceTimer);
-    $('line').textContent = text;
+  // Speaks each part with its own expression. Stops if something else happens.
+  async function voiceParts(parts) {
     speakId += 1;
     const mine = speakId;
-    mood('speaking');
-    await Voice.speak(text, pack().speech);
-    if (mine !== speakId) return;
-    mood('idle');
-    if (waitForChild) startSilenceTimer();
+    for (const [text, look] of parts) {
+      face(look);
+      act('speaking');
+      await Voice.speak(text, pack().speech);
+      if (mine !== speakId) return false;
+    }
+    act('none');
+    return true;
+  }
+
+  // Golu shows and says a line (after an optional reaction), then waits for the child.
+  async function say(text, { look = 'curious', before = null, wait = true } = {}) {
+    clearTimeout(silenceTimer);
+    $('line').textContent = before ? `${before.text} ${text}` : text;
+    const parts = before ? [[before.text, before.look], [text, look]] : [[text, look]];
+    if (await voiceParts(parts) && wait) startSilenceTimer();
   }
 
   function startSilenceTimer() {
@@ -93,7 +113,7 @@
     if (turn.nudged || $('lesson').hidden) return;
     turn.nudged = true;
     $('hintButton').hidden = !pack().hint[step()] || turn.hinted;
-    say(pack().say.silent, false);
+    say(pack().say.silent, { look: 'sleepy', wait: false });
   }
 
   function drawProgress() {
@@ -102,6 +122,14 @@
       li.className = i < state.index ? 'done' : i === state.index ? 'now' : '';
       return li;
     }));
+    $('lessonStars').textContent = starLine();
+  }
+
+  // "Golu has learned 2 of 4 ideas", with one star for each.
+  function starLine() {
+    const n = IDEAS.filter((id) => state.results[id]).length;
+    const stars = '\u2605'.repeat(n) + '\u2606'.repeat(IDEAS.length - n);
+    return `${stars} ${pack().ui.learned.replace('{n}', n).replace('{total}', IDEAS.length)}`;
   }
 
   function resetPanels() {
@@ -113,7 +141,7 @@
     $('typeToggle').setAttribute('aria-expanded', String(micUnavailable));
   }
 
-  function ask(prefix) {
+  function ask(before) {
     turn = freshTurn();
     listenFailures = 0;
     resetPanels();
@@ -126,13 +154,15 @@
         : pack().say.revisit;
       question = `${intro} ${question}`;
     }
-    say(prefix ? `${prefix} ${question}` : question);
+    const looks = { intro: 'happy', metals: 'cheeky' };
+    say(question, { look: looks[step()] || 'curious', before });
   }
 
-  function advance(prefix) {
+  // "reaction" is what Golu says about the last answer, and how he looks saying it.
+  function advance(text, look) {
     state.index += 1;
-    if (state.index < state.queue.length) ask(prefix);
-    else finish(prefix);
+    if (state.index < state.queue.length) ask({ text, look });
+    else finish({ text, look });
   }
 
   function record(id, quality) {
@@ -143,8 +173,8 @@
     const id = step();
     turn.memory = outcome.memory;
     record(id, turn.hinted || turn.tries > 0 ? 'practice' : 'strong');
-    mood('happy');
-    advance(pack().fact[id]);
+    // Golu is surprised when the child catches his mistake.
+    advance(pack().fact[id], id === 'metals' ? 'surprised' : 'happy');
   }
 
   // A confirmed wrong answer, or "I don't know": hint first, then explain.
@@ -154,19 +184,19 @@
     $('hintButton').hidden = true;
     if (!turn.hinted) {
       turn.hinted = true;
-      say(pack().hint[id]);
+      say(pack().hint[id], { look: 'gentle' });
       return;
     }
     turn.sayBack = true;
     record(id, 'practice');
-    say(`${pack().fact[id]} ${pack().say.sayBack}`);
+    say(`${pack().fact[id]} ${pack().say.sayBack}`, { look: 'gentle' });
   }
 
   // Counts failed attempts and offers buttons and typing after two.
-  function struggle(message) {
+  function struggle(message, look = 'puzzled') {
     turn.unclear += 1;
     if (turn.unclear >= 2) offerChoices();
-    say(message);
+    say(message, { look });
   }
 
   function offerChoices() {
@@ -198,7 +228,7 @@
     }
 
     if (turn.sayBack) {
-      advance(pack().say.thanks);
+      advance(pack().say.thanks, 'happy');
       return;
     }
 
@@ -213,7 +243,7 @@
     if (!sure && (outcome.verdict === 'wrong' || (doubtful && outcome.verdict === 'correct'))) {
       turn.pending = text;
       $('confirm').hidden = false;
-      Voice.speak(pack().ui.confirm, pack().speech);
+      voiceParts([[pack().ui.confirm, 'curious']]);
       return;
     }
     handle(outcome);
@@ -234,9 +264,9 @@
     } else if (outcome.verdict === 'wrong' || outcome.verdict === 'dontknow') {
       help();
     } else if (outcome.verdict === 'question') {
-      say(`${lines.question} ${pack().ask[id]}`);
+      say(pack().ask[id], { before: { text: lines.question, look: 'puzzled' } });
     } else if (outcome.verdict === 'offtopic') {
-      struggle(`${lines.offtopic} ${pack().ask[id]}`);
+      struggle(`${lines.offtopic} ${pack().ask[id]}`, 'cheeky');
     } else {
       struggle(lines.unclear);
     }
@@ -247,11 +277,11 @@
     if (!covered.length && turn.tries === 0) {
       turn.tries = 1;
       if (sure) offerChoices();
-      say(pack().say.recapAgain);
+      say(pack().say.recapAgain, { look: 'gentle' });
       return;
     }
     state.covered = covered;
-    advance(`${pack().say.recapDone} ${recapSummary()}`);
+    advance(`${pack().say.recapDone} ${recapSummary()}`, 'proud');
   }
 
   // Tells the child and parent which ideas came up in the final explanation.
@@ -261,14 +291,29 @@
     return pack().ui.inRecap.replace('{list}', state.covered.map((id) => pack().ideas[id]).join(', '));
   }
 
-  function finish(prefix) {
+  function finish(reaction) {
     state.active = false;
     state.finished = true;
+    const strong = IDEAS.filter((id) => state.results[id] === 'strong').length;
+    // Keep a short history of the last five sessions.
+    state.history = [...(state.history || []), { at: Date.now(), strong }].slice(-5);
     save();
-    showReport(prefix);
+    showReport(reaction);
   }
 
-  function showReport(prefix) {
+  function drawHistory() {
+    const past = state.history || [];
+    $('historyBox').hidden = !past.length;
+    $('historyList').replaceChildren(...[...past].reverse().map((entry) => {
+      const li = document.createElement('li');
+      const date = new Date(entry.at).toLocaleDateString(pack().speech, { day: 'numeric', month: 'short' });
+      li.textContent = pack().ui.historyLine
+        .replace('{date}', date).replace('{n}', entry.strong).replace('{total}', IDEAS.length);
+      return li;
+    }));
+  }
+
+  function showReport(reaction) {
     quiet();
     const text = buildReport(state.lang, state.results);
     $('reportText').textContent = text;
@@ -284,13 +329,70 @@
       return li;
     }));
     $('recapText').textContent = state.review ? '' : recapSummary();
+    $('shareNote').textContent = '';
+    drawHistory();
     show('report');
     document.querySelector('#report h2').focus();
-    Voice.speak(prefix ? `${prefix} ${text}` : text, pack().speech);
+    voiceParts([[reaction ? `${reaction.text} ${text}` : text, 'proud']]);
+  }
+
+  // Golu's notebook: what the child has taught him so far.
+  function showNotebook(from) {
+    quiet();
+    $('notebook').dataset.from = from;
+    $('learned').textContent = starLine();
+    $('pages').replaceChildren(...IDEAS.map((id) => {
+      const result = state.results[id];
+      const li = document.createElement('li');
+      li.className = result ? '' : 'empty';
+      const title = document.createElement('strong');
+      const name = document.createElement('span');
+      name.textContent = pack().ideas[id];
+      const stars = document.createElement('span');
+      // Two stars when explained well at once, one after help.
+      stars.textContent = result === 'strong' ? '\u2605\u2605' : result ? '\u2605\u2606' : '\u2606\u2606';
+      title.append(name, stars);
+      const body = document.createElement('p');
+      body.textContent = result ? pack().note[id] : pack().ui.notYet;
+      li.append(title, body);
+      return li;
+    }));
+    show('notebook');
+    document.querySelector('#notebook h2').focus();
+  }
+
+  function openLab(from) {
+    quiet();
+    $('lab').dataset.from = from;
+    show('lab');
+    Lab.open();
+    $('labTitle').focus();
+  }
+
+  function leave(screen) {
+    quiet();
+    Lab.close();
+    if ($(screen).dataset.from === 'report') showReport();
+    else goHome();
+  }
+
+  // Uses the phone's share menu, or copies the report if there is none.
+  async function shareReport() {
+    const text = `Guru Mode: ${$('reportText').textContent}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      $('shareNote').textContent = pack().ui.copied;
+    } catch (error) {
+      if (error.name !== 'AbortError') $('shareNote').textContent = pack().ui.shareFail;
+    }
   }
 
   function startLesson() {
-    state = { ...fresh(state.lang), queue: [...STEPS], active: true };
+    state = { ...fresh(state.lang, state), queue: [...STEPS], active: true };
     show('lesson');
     ask();
   }
@@ -309,11 +411,14 @@
 
   function goHome() {
     quiet();
+    Lab.close();
+    face('happy');
     show('start');
+    $('openNotebook').hidden = !IDEAS.some((id) => state.results[id]);
     $('resume').hidden = !state.active;
     $('review').hidden = !state.finished;
     $('lastReport').hidden = !state.finished;
-    $('erase').hidden = !(state.active || state.finished);
+    $('erase').hidden = !(state.active || state.finished || (state.history || []).length);
     // Consent is asked again on every visit before the microphone can be used.
     ['begin', 'resume', 'review'].forEach((id) => { $(id).disabled = !$('consent').checked; });
   }
@@ -345,7 +450,8 @@
     $('confirm').hidden = true;
     $('problem').textContent = '';
     setListening(true);
-    mood('listening');
+    face('curious');
+    act('listening');
     Voice.listen(pack().speech, {
       onPartial(text) {
         $('heardText').textContent = text;
@@ -355,7 +461,8 @@
         listenFailures = 0;
         micUnavailable = false;
         setListening(false);
-        mood('thinking');
+        act('none');
+        face('thinking');
         const mine = speakId;
         setTimeout(() => {
           if (mine === speakId) answerWith(text, { confidence });
@@ -364,20 +471,21 @@
       onError: voiceProblem,
       onEnd() {
         setListening(false);
-        if ($('golu').dataset.mood === 'listening') mood('idle');
+        if ($('golu').dataset.act === 'listening') act('none');
       }
     });
   }
 
   function voiceProblem(code) {
     setListening(false);
-    mood('idle');
+    act('none');
     const ui = pack().ui;
     if (code === 'no-speech') {
       if (!turn.nudged) nudge();
       else struggle(pack().say.noisy);
       return;
     }
+    face('worried');
     if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
       $('problem').textContent = ui.blocked;
       micUnavailable = true;
@@ -407,7 +515,22 @@
   $('review').addEventListener('click', startReview);
   $('nextSession').addEventListener('click', startReview);
   $('lastReport').addEventListener('click', () => showReport());
-  $('play').addEventListener('click', () => Voice.speak($('reportText').textContent, pack().speech));
+  $('play').addEventListener('click', () => voiceParts([[$('reportText').textContent, 'proud']]));
+  $('share').addEventListener('click', shareReport);
+  $('openNotebook').addEventListener('click', () => showNotebook('start'));
+  $('reportNotebook').addEventListener('click', () => showNotebook('report'));
+  $('openLab').addEventListener('click', () => openLab('start'));
+  $('reportLab').addEventListener('click', () => openLab('report'));
+  $('notebookBack').addEventListener('click', () => leave('notebook'));
+  $('labBack').addEventListener('click', () => leave('lab'));
+  document.querySelectorAll('input.slow').forEach((box) => {
+    box.addEventListener('change', () => {
+      state.slow = box.checked;
+      save();
+      applyLanguage();
+      setListening(Voice.isListening());
+    });
+  });
   $('home').addEventListener('click', goHome);
   $('erase').addEventListener('click', () => {
     try { localStorage.removeItem(SAVE_KEY); } catch (error) { /* nothing saved */ }
@@ -417,7 +540,7 @@
   });
 
   $('mic').addEventListener('click', startListening);
-  $('hear').addEventListener('click', () => { quiet(); say($('line').textContent); });
+  $('hear').addEventListener('click', () => { quiet(); say($('line').textContent, { look: 'happy' }); });
   $('typeToggle').addEventListener('click', () => { quiet(); openTyping(true); });
   $('typed').addEventListener('input', () => clearTimeout(silenceTimer));
   $('typeForm').addEventListener('submit', (event) => {
@@ -437,7 +560,7 @@
     quiet();
     $('hintButton').hidden = true;
     turn.hinted = true;
-    say(pack().hint[step()]);
+    say(pack().hint[step()], { look: 'gentle' });
   });
 
   window.addEventListener('offline', () => {
@@ -445,14 +568,17 @@
     setListening(false);
     $('offline').hidden = false;
     $('mic').disabled = true;
+    face('worried');
     save();
   });
   window.addEventListener('online', () => {
     $('offline').hidden = true;
     $('mic').disabled = false;
     $('problem').textContent = '';
+    face('curious');
   });
 
+  Lab.init({ pack, tell: (text, look) => { quiet(); voiceParts([[text, look]]); } });
   applyLanguage();
   goHome();
   if (!Voice.supported) $('note').textContent = pack().ui.unsupported;

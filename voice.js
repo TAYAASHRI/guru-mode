@@ -4,6 +4,7 @@
   const synth = root.speechSynthesis;
   let active = null;
   let finishSpeaking = null;
+  let rate = 0.92;
 
   function stopSpeaking() {
     if (finishSpeaking) finishSpeaking();
@@ -20,11 +21,11 @@
       }
       const line = new root.SpeechSynthesisUtterance(text);
       line.lang = lang;
-      line.rate = 0.92;
+      line.rate = rate;
       line.pitch = 1.2;
       const voice = synth.getVoices().find((v) => v.lang.replace('_', '-') === lang);
       if (voice) line.voice = voice;
-      const timer = setTimeout(done, 2500 + text.length * 110);
+      const timer = setTimeout(done, 2500 + (text.length * 110) / rate);
       function done() {
         clearTimeout(timer);
         finishSpeaking = null;
@@ -117,6 +118,7 @@
     supported: Boolean(Recognition),
     isListening: () => active !== null,
     speak,
+    setSlow: (on) => { rate = on ? 0.68 : 0.92; },
     stopSpeaking,
     listen,
     stop,

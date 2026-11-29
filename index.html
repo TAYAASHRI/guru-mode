@@ -18,17 +18,48 @@
       <button id="home" class="link" type="button" data-t="home" hidden></button>
     </header>
 
-    <!-- Golu is shared by the start and lesson screens -->
-    <div id="golu" class="golu" data-mood="idle" aria-hidden="true">
-      <svg viewBox="0 0 200 170">
-        <ellipse class="ear ear-left" cx="30" cy="92" rx="22" ry="32"/>
-        <ellipse class="ear ear-right" cx="170" cy="92" rx="22" ry="32"/>
-        <circle class="head" cx="100" cy="86" r="74"/>
-        <ellipse class="eye" cx="74" cy="70" rx="17" ry="20"/>
-        <ellipse class="eye" cx="126" cy="70" rx="17" ry="20"/>
-        <circle class="pupil" cx="77" cy="74" r="8"/>
-        <circle class="pupil" cx="123" cy="74" r="8"/>
-        <ellipse class="mouth" cx="100" cy="116" rx="17" ry="10"/>
+    <!-- Golu is shared by the start, lesson, lab and report screens. CSS picks the face. -->
+    <div id="golu" class="golu" data-face="happy" data-act="none" aria-hidden="true">
+      <svg viewBox="0 0 200 180">
+        <g class="body">
+          <ellipse class="ear" cx="30" cy="98" rx="22" ry="32"/>
+          <ellipse class="ear" cx="170" cy="98" rx="22" ry="32"/>
+          <circle class="head" cx="100" cy="92" r="74"/>
+          <circle class="f cheek" cx="52" cy="110" r="10"/>
+          <circle class="f cheek" cx="148" cy="110" r="10"/>
+          <path class="line brow brow-l" d="M61 49 Q74 42 87 49"/>
+          <path class="line brow brow-r" d="M113 49 Q126 42 139 49"/>
+          <g class="eye-open eye-l">
+            <ellipse class="eye" cx="74" cy="76" rx="17" ry="20"/>
+            <circle class="pupil" cx="77" cy="80" r="8"/>
+          </g>
+          <g class="eye-open eye-r">
+            <ellipse class="eye" cx="126" cy="76" rx="17" ry="20"/>
+            <circle class="pupil" cx="123" cy="80" r="8"/>
+          </g>
+          <path class="f line arc-l" d="M60 82 Q74 64 88 82"/>
+          <path class="f line arc-r" d="M112 82 Q126 64 140 82"/>
+          <path class="f star" d="M74 58 l5.5 12 13 1.5 -9.8 8.8 2.8 12.9 -11.5 -6.6 -11.5 6.6 2.8 -12.9 -9.8 -8.8 13 -1.5z"/>
+          <path class="f star" d="M126 58 l5.5 12 13 1.5 -9.8 8.8 2.8 12.9 -11.5 -6.6 -11.5 6.6 2.8 -12.9 -9.8 -8.8 13 -1.5z"/>
+          <path class="f mouth line m-smile" d="M80 118 Q100 138 120 118"/>
+          <g class="f mouth m-grin">
+            <path class="fill" d="M74 115 Q100 158 126 115 Z"/>
+            <path class="tongue" d="M87 131 Q100 122 113 131 Q100 143 87 131 Z"/>
+          </g>
+          <ellipse class="f mouth fill m-o" cx="100" cy="126" rx="11" ry="14"/>
+          <path class="f mouth line m-wavy" d="M78 126 q7 -9 14 0 t14 0 t14 0"/>
+          <path class="f mouth line m-flat" d="M88 128 L118 122"/>
+          <g class="f mouth m-tongue">
+            <path class="tongue" d="M96 125 Q100 152 118 134 L118 121 Z"/>
+            <path class="line" d="M80 118 Q100 136 122 117"/>
+          </g>
+          <path class="f mouth line m-frown" d="M83 132 Q100 117 117 132"/>
+          <ellipse class="f fill m-talk" cx="100" cy="124" rx="16" ry="9"/>
+        </g>
+        <text class="f extra question" x="166" y="38">?</text>
+        <g class="f extra dots"><circle cx="160" cy="38" r="5"/><circle cx="175" cy="24" r="7"/><circle cx="189" cy="9" r="8"/></g>
+        <text class="f extra zzz" x="148" y="30">z z z</text>
+        <path class="f extra waves" d="M8 62 Q-2 98 8 134 M192 62 Q202 98 192 134"/>
       </svg>
     </div>
 
@@ -48,6 +79,9 @@
       <button id="resume" class="secondary" type="button" data-t="resume" hidden></button>
       <button id="review" class="secondary" type="button" data-t="next" hidden></button>
       <button id="lastReport" class="secondary" type="button" data-t="seeReport" hidden></button>
+      <button id="openLab" class="secondary" type="button" data-t="lab"></button>
+      <button id="openNotebook" class="secondary" type="button" data-t="notebook" hidden></button>
+      <label class="toggle"><input class="slow" type="checkbox"><span data-t="slow"></span></label>
       <button id="erase" class="link" type="button" data-t="erase" hidden></button>
       <p id="note" class="note" role="status"></p>
     </section>
@@ -55,6 +89,7 @@
     <section id="lesson" class="screen" hidden>
       <p id="line" class="bubble" aria-live="polite"></p>
       <ol id="progress" class="progress"></ol>
+      <p id="lessonStars" class="stars"></p>
 
       <p id="transcript" class="transcript" aria-live="polite" hidden>
         <strong data-t="heard"></strong>
@@ -87,6 +122,7 @@
           <button id="hear" class="link" type="button" data-t="hearAgain"></button>
           <button id="typeToggle" class="link" type="button" data-t="type" aria-expanded="false"></button>
         </div>
+        <label class="toggle"><input class="slow" type="checkbox"><span data-t="slow"></span></label>
         <form id="typeForm" class="type-form" hidden>
           <label for="typed" data-t="typeLabel"></label>
           <div class="row">
@@ -103,13 +139,55 @@
       <ul id="ideaList" class="idea-list"></ul>
       <p id="recapText"></p>
       <button id="play" class="primary" type="button" data-t="play"></button>
+      <button id="share" class="secondary" type="button" data-t="share"></button>
+      <p id="shareNote" class="note" role="status"></p>
       <button id="nextSession" class="secondary" type="button" data-t="next"></button>
+      <button id="reportNotebook" class="secondary" type="button" data-t="notebook"></button>
+      <button id="reportLab" class="secondary" type="button" data-t="lab"></button>
+      <div id="historyBox" hidden>
+        <h3 data-t="history"></h3>
+        <ul id="historyList" class="history"></ul>
+      </div>
+    </section>
+
+    <section id="notebook" class="screen" hidden>
+      <h2 data-t="notebook" tabindex="-1"></h2>
+      <p id="learned" class="stars"></p>
+      <ul id="pages" class="pages"></ul>
+      <button id="notebookBack" class="secondary" type="button" data-t="back"></button>
+    </section>
+
+    <section id="lab" class="screen" hidden>
+      <h2 id="labTitle" tabindex="-1"></h2>
+      <p id="labIntro"></p>
+      <div id="stage" class="stage" aria-hidden="true">
+        <div class="horseshoe"></div>
+        <div id="specimen" class="specimen"></div>
+      </div>
+      <p id="labResult" class="bubble" aria-live="polite" hidden></p>
+      <div id="guess" class="row" hidden>
+        <button id="guessYes" class="primary" type="button"></button>
+        <button id="guessNo" class="secondary" type="button"></button>
+      </div>
+      <div id="objects" class="objects"></div>
+      <h3 id="polesTitle"></h3>
+      <div id="bars" class="bars" aria-hidden="true">
+        <div class="bar left"><span>S</span><span>N</span></div>
+        <div class="bar right"><span id="nearPole">N</span><span id="farPole">S</span></div>
+      </div>
+      <p id="poleResult" class="note" aria-live="polite"></p>
+      <div class="row">
+        <button id="samePoles" class="secondary" type="button"></button>
+        <button id="oppositePoles" class="secondary" type="button"></button>
+      </div>
+      <button id="labBack" class="secondary" type="button" data-t="back"></button>
     </section>
   </main>
 
   <script src="lesson.js"></script>
   <script src="matcher.js"></script>
   <script src="voice.js"></script>
+  <script src="lab.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

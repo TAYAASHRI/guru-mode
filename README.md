@@ -38,6 +38,17 @@ Open **http://localhost:3000** in Google Chrome.
 
 Mixed language also works: *"Magnet iron ko kheenchta hai"* or *"Magnet iron ah ottum"*. A Tamil spoken voice depends on the device; every line is also shown on screen.
 
+## Also in the app
+
+| Feature | What it does |
+|---|---|
+| Golu's faces | He looks curious, thinks, cheers, is surprised when the child catches his mistake, gets sleepy during silence and shows a gentle face with hints |
+| Magnet Lab | The child guesses whether six everyday things stick, watches what happens, and sees two magnets push or pull |
+| Golu's notebook | Stars for each idea taught: two when explained well, one when it needed help |
+| Slow voice | Golu speaks more slowly |
+| Share report | Sends the parent report through the phone's share menu, or copies it |
+| Past sessions | Date and score of the last five sessions |
+
 ## When things go wrong
 
 | Situation | What the app does |
@@ -54,9 +65,10 @@ Mixed language also works: *"Magnet iron ko kheenchta hai"* or *"Magnet iron ah 
 
 | File | Job |
 |---|---|
-| `app.js` | Lesson flow, screens, saved progress |
+| `app.js` | Lesson flow, screens, Golu's expressions, saved progress |
+| `lab.js` | Magnet Lab |
 | `matcher.js` | Judges answers by meaning in English, Hindi, Tamil and mixed speech |
-| `lesson.js` | Lesson notes, Golu's lines and the parent report |
+| `lesson.js` | Lesson notes, Golu's lines, screen words and the parent report |
 | `voice.js` | Speech recognition and speech output |
 | `server.js` | Small web server on port 3000 |
 | `test.js` | Answer and report checks: `node test.js` |
@@ -73,7 +85,7 @@ No paid AI model is used. Answers are checked with word and meaning rules inside
 
 ## Privacy
 
-The app does not record or store audio, and does not save what the child said. Only lesson progress is kept in the browser, and it can be deleted from the start screen. The browser's speech service processes the voice to turn it into text.
+The app does not record or store audio, and does not save what the child said. Only lesson progress and the date and score of recent sessions are kept in the browser, and they can be deleted from the start screen. The report leaves the device only if someone taps **Share report**. The browser's speech service processes the voice to turn it into text.
 
 ## Current limits
 
