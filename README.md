@@ -62,7 +62,7 @@ Mixed language also works: *"Magnet iron ko kheenchta hai"* or *"Magnet iron ah 
 | Situation | What the app does |
 |---|---|
 | Noise or very low confidence | Asks to repeat. The second time Golu gives a clue and opens typing; after that, answer buttons appear |
-| A word is heard wrongly (such as "iron") | Checks common sound-alike spellings and the browser's other guesses, and asks the child to confirm before accepting another guess |
+| Checks common sound-alike spellings and the browser's other guesses, and asks the child to confirm before accepting another guess |
 | Doubtful or wrong-sounding answer | Shows what it heard and asks the child to confirm before judging |
 | Self-correction ("attract, no, repel") | Uses the latest claim |
 | Eight seconds of silence | Asks whether the child would like a hint |
