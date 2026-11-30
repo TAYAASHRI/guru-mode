@@ -106,12 +106,46 @@
   }
 
   const result = (verdict, memory, need) => ({ verdict, memory, need: need || null });
-  const hasLessonWord = (t) => [MAGNET, ATTRACT, REPEL, IRON, OTHER_METAL, NOT_METAL, ACTION, POLE, ONLY, ALL]
-    .some((r) => r.test(t));
+  // Each subject adds its topic word, lesson words and answer rules here.
+  const subjects = {};
+  function register(id, rules) {
+    subjects[id] = rules;
+    Object.assign(checks, rules.checks);
+  }
+  // Words the speech service often writes wrongly, fixed only inside the matching lesson.
+  const SOUND_ALIKES = {
+    magnets: [
+      [/\b(?:i run|i ran|eye on|eye run|i earn|ion|ions|iran|aaron|iren|ayan|iyan|i on)\b/g, 'iron'],
+      [/\b(?:magnate|magnates|mag net|mag nets|magnet s)\b/g, 'magnet'],
+      [/\b(?:rebel|rebels|ripple|ripples|repair|ripel)\b/g, 'repel'],
+      [/\b(?:a track|a tract|attack|attacks|a tracks)\b/g, 'attract'],
+      [/\b(?:polls|pols)\b/g, 'poles'],
+      [/\b(?:alu minium|al minium|a luminium|aluminum)\b/g, 'aluminium'],
+      // "iron" as Hindi and Tamil recognisers may spell it
+      [/(?<![^ ])(?:आयन|आईरन|एयरन|अयरन|அயர்ன்|ஐயர்ன்|அயன்|ஐரன்)/g, 'iron']
+    ],
+    fractions: [
+      [/\b(?:quater|quarder|kwarter|quota|courter)\b/g, 'quarter'],
+      [/\b(?:haff|haaf|hauf)\b/g, 'half'],
+      [/\b(?:forth|fort)\b/g, 'fourth'],
+      [/\b(?:to|too) halves\b/g, 'two halves']
+    ],
+    water: [
+      [/\b(?:a vapou?r|in vapou?r|vapper|waper)\b/g, 'vapour'],
+      [/\b(?:evaporator|a vapou?rate)\b/g, 'evaporate'],
+      [/\b(?:reign|rein)\b/g, 'rain']
+    ]
+  };
+  const repair = (t, subject) => SOUND_ALIKES[subject].reduce((text, [wrong, right]) => text.replace(wrong, right), t);
+
+  // Drops the "no" or "yes" that answers Golu, to read what comes after it.
+  const stripAnswer = (t) => t.replace(LEADING_ANSWER, '');
+  const LEADING_ANSWER = new RegExp('^(?:(?:no|nope|yes|nahi|nahin|illa|illai|aamaa?|haan|नहीं|नही|हां|இல்லை|இல்ல|ஆமா|ஆம்)(?: |$))+'
+    .normalize('NFD').replace(/\u093c/g, '').replace(/\u0901/g, '\u0902'));
 
   const checks = {
-    intro(t, memory) {
-      return MAGNET.test(t) ? result('correct', memory) : null;
+    intro(t, memory, subject) {
+      return subjects[subject].topic.test(t) ? result('correct', memory) : null;
     },
     materials(t, memory) {
       const claim = lastClaim(t);
@@ -160,14 +194,17 @@
       if (agrees || (ALL.test(t) && ATTRACT.test(t))) return result('wrong', memory);
       return null;
     },
-    recap(t, memory) {
-      return coverage(t).length ? result('correct', memory) : null;
+    recap(t, memory, subject) {
+      return coverage(t, subject).length ? result('correct', memory) : null;
     }
   };
 
   // Which of the four ideas appear in the child's final explanation.
-  function coverage(text) {
-    const t = latestAnswer(normalize(text));
+  function coverage(text, subject = 'magnets') {
+    return subjects[subject].coverage(latestAnswer(repair(normalize(text), subject)));
+  }
+
+  function magnetCoverage(t) {
     const claims = movements(t).filter((m) => !m.negated).map((m) => m.kind);
     const ideas = [];
     if (claims.includes('attract') && IRON.test(t)) ideas.push('materials');
@@ -178,22 +215,70 @@
   }
 
   // verdict: correct | partial | wrong | dontknow | question | offtopic | unclear
-  function evaluate(step, text, memory) {
+  function evaluate(step, text, memory, subject = 'magnets') {
     const mem = memory || {};
-    const t = latestAnswer(normalize(text));
+    const t = latestAnswer(repair(normalize(text), subject));
     if (!t) return result('unclear', mem);
     if (DONT_KNOW.test(t)) return result('dontknow', mem);
     if (QUESTION.test(t) && step !== 'intro') {
       return result('question', mem);
     }
-    const checked = checks[step](t, mem);
+    const checked = checks[step](t, mem, subject);
     if (checked) return checked;
     if (QUESTION.test(t)) return result('question', mem);
-    const chatty = t.split(' ').length >= 3 && !hasLessonWord(t);
+    const chatty = t.split(' ').length >= 3 && !subjects[subject].words.some((r) => r.test(t));
     return result(chatty ? 'offtopic' : 'unclear', mem);
   }
 
-  const api = { normalize, latestAnswer, movements, coverage, evaluate };
+  // Hands-free commands. The whole sentence must be one of these.
+  const COMMANDS = {
+    repeat: ['repeat', 'repeat that', 'repeat again', 'say it again', 'say that again', 'say again', 'once more please',
+      'फिर से बोलो', 'फिर से बताओ', 'दोबारा बोलो', 'phir se bolo', 'dobara bolo',
+      'மீண்டும் சொல்', 'திரும்ப சொல்', 'திரும்ப சொல்லு', 'thirumba sollu', 'marubadi sollu'],
+    hint: ['hint', 'hint please', 'give me a hint', 'give me hint', 'i need a hint', 'clue', 'give me a clue', 'help me', 'hind', 'hent',
+      'हिंट', 'हिंट दो', 'क्लू', 'ஹிண்ட்', 'इशारा दो', 'इशारा चाहिए', 'मुझे इशारा दो', 'hint do', 'ishara do',
+      'குறிப்பு கொடு', 'குறிப்பு வேண்டும்', 'ஒரு குறிப்பு கொடு', 'hint kodu'],
+    slower: ['slower', 'slow down', 'speak slowly', 'speak slower', 'talk slowly', 'धीरे बोलो', 'dheere bolo', 'धीरे',
+      'மெதுவாக பேசு', 'மெதுவா பேசு', 'மெதுவா சொல்லு', 'medhuva pesu']
+  };
+  // Any short request that names a hint counts, such as "can I get a hint".
+  const HINT_WORD = lexicon('hint|hints|clue|ishara', 'हिंट|इशारा|ஹிண்ட்|ஹின்ட்|குறிப்பு');
+  function command(text) {
+    const t = normalize(text);
+    if (t.split(' ').length <= 6 && HINT_WORD.test(t)) return 'hint';
+    return Object.keys(COMMANDS).find((name) => COMMANDS[name].some((phrase) => normalize(phrase) === t)) || null;
+  }
+
+  // The speech service offers several guesses. Keep the first one unless it was not understood
+  // (or only half understood) and a later guess fits the lesson better.
+  function choose(step, guesses, memory, subject) {
+    const [first, ...others] = guesses;
+    const grade = (text) => (command(text) ? 'correct' : evaluate(step, text, memory, subject).verdict);
+    const top = grade(first);
+    if (!['unclear', 'offtopic', 'partial'].includes(top)) return first;
+    const better = others.find((text) => grade(text) === 'correct') ||
+      (top !== 'partial' && others.find((text) => grade(text) === 'partial'));
+    return better || first;
+  }
+
+  // For the Catch Golu game: did the child call the statement right or wrong?
+  function judge(text) {
+    const t = latestAnswer(normalize(text));
+    if (isNegated(t) || DISAGREE.test(t)) return 'wrong';
+    return AGREE.test(t) ? 'right' : null;
+  }
+
+  register('magnets', {
+    topic: MAGNET,
+    words: [MAGNET, ATTRACT, REPEL, IRON, OTHER_METAL, NOT_METAL, ACTION, POLE, ONLY, ALL],
+    checks: {},
+    coverage: magnetCoverage
+  });
+
+  const api = {
+    normalize, latestAnswer, movements, coverage, evaluate, command, judge,
+    register, choose, lexicon, isNegated, stripAnswer, result, AGREE, DISAGREE
+  };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Matcher = api;
 })(this);

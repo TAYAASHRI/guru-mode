@@ -56,6 +56,16 @@
           <path class="f mouth line m-frown" d="M83 132 Q100 117 117 132"/>
           <ellipse class="f fill m-talk" cx="100" cy="124" rx="16" ry="9"/>
         </g>
+        <g class="f wear wear-magnets">
+          <path d="M82 20 L76 -6 L90 4 L100 -12 L110 4 L124 -6 L118 20 Z" fill="#c9431f" stroke="#f6f3e6" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <g class="f wear wear-fractions" fill="none" stroke="#2f5f9e" stroke-width="5">
+          <circle cx="74" cy="76" r="24"/><circle cx="126" cy="76" r="24"/><path d="M98 76 h4 M50 74 L30 70 M150 74 L170 70"/>
+        </g>
+        <g class="f wear wear-water">
+          <path d="M146 142 a30 28 0 0 1 60 0 q-10 -8 -20 0 q-10 -8 -20 0 q-10 -8 -20 0 Z" fill="#5aa7d6"/>
+          <path d="M176 140 v28 q0 9 -9 6" fill="none" stroke="#f6f3e6" stroke-width="5" stroke-linecap="round"/>
+        </g>
         <text class="f extra question" x="166" y="38">?</text>
         <g class="f extra dots"><circle cx="160" cy="38" r="5"/><circle cx="175" cy="24" r="7"/><circle cx="189" cy="9" r="8"/></g>
         <text class="f extra zzz" x="148" y="30">z z z</text>
@@ -71,6 +81,10 @@
         <label><input type="radio" name="lang" value="hi"><span lang="hi">हिन्दी</span></label>
         <label><input type="radio" name="lang" value="ta"><span lang="ta">தமிழ்</span></label>
       </fieldset>
+      <fieldset class="languages subjects">
+        <legend data-t="subjectLabel"></legend>
+        <div id="subjects"></div>
+      </fieldset>
       <label class="consent">
         <input id="consent" type="checkbox">
         <span data-t="consent"></span>
@@ -79,6 +93,7 @@
       <button id="resume" class="secondary" type="button" data-t="resume" hidden></button>
       <button id="review" class="secondary" type="button" data-t="next" hidden></button>
       <button id="lastReport" class="secondary" type="button" data-t="seeReport" hidden></button>
+      <button id="openGame" class="secondary" type="button" data-t="game" disabled></button>
       <button id="openLab" class="secondary" type="button" data-t="lab"></button>
       <button id="openNotebook" class="secondary" type="button" data-t="notebook" hidden></button>
       <label class="toggle"><input class="slow" type="checkbox"><span data-t="slow"></span></label>
@@ -122,6 +137,7 @@
           <button id="hear" class="link" type="button" data-t="hearAgain"></button>
           <button id="typeToggle" class="link" type="button" data-t="type" aria-expanded="false"></button>
         </div>
+        <p class="tip" data-t="voiceTip"></p>
         <label class="toggle"><input class="slow" type="checkbox"><span data-t="slow"></span></label>
         <form id="typeForm" class="type-form" hidden>
           <label for="typed" data-t="typeLabel"></label>
@@ -135,6 +151,7 @@
 
     <section id="report" class="screen" hidden>
       <h2 data-t="reportTitle" tabindex="-1"></h2>
+      <p id="giftLine" class="stars" hidden></p>
       <p id="reportText" class="bubble"></p>
       <ul id="ideaList" class="idea-list"></ul>
       <p id="recapText"></p>
@@ -142,6 +159,7 @@
       <button id="share" class="secondary" type="button" data-t="share"></button>
       <p id="shareNote" class="note" role="status"></p>
       <button id="nextSession" class="secondary" type="button" data-t="next"></button>
+      <button id="reportGame" class="secondary" type="button" data-t="game"></button>
       <button id="reportNotebook" class="secondary" type="button" data-t="notebook"></button>
       <button id="reportLab" class="secondary" type="button" data-t="lab"></button>
       <div id="historyBox" hidden>
@@ -154,7 +172,31 @@
       <h2 data-t="notebook" tabindex="-1"></h2>
       <p id="learned" class="stars"></p>
       <ul id="pages" class="pages"></ul>
+      <p id="updateText" class="bubble update" aria-live="polite"></p>
+      <button id="parentUpdate" class="primary" type="button" data-t="parent"></button>
+      <button id="notebookChallenge" class="secondary" type="button" data-t="next" hidden></button>
       <button id="notebookBack" class="secondary" type="button" data-t="back"></button>
+    </section>
+
+    <section id="game" class="screen" hidden>
+      <h2 data-t="gameTitle" tabindex="-1"></h2>
+      <p data-t="gameIntro"></p>
+      <p id="count" class="stars"></p>
+      <p id="claim" class="bubble" aria-live="polite"></p>
+      <p id="gameHeard" class="transcript-line" aria-live="polite"></p>
+      <p id="outcome" class="outcome" aria-live="polite"></p>
+      <div id="verdicts" class="row">
+        <button id="saysRight" class="secondary" type="button" data-t="right"></button>
+        <button id="saysWrong" class="secondary" type="button" data-t="wrong"></button>
+      </div>
+      <div id="gameVoice" class="tray">
+        <button id="gameMic" class="mic" type="button" aria-labelledby="gameMicLabel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.100A7 7 0 0 0 19 11z"/></svg>
+        </button>
+        <p id="gameMicLabel" class="mic-label"></p>
+      </div>
+      <button id="gameNext" class="primary" type="button" hidden></button>
+      <button id="gameBack" class="secondary" type="button" data-t="back"></button>
     </section>
 
     <section id="lab" class="screen" hidden>
@@ -184,10 +226,20 @@
     </section>
   </main>
 
+  <dialog id="popup" class="popup" aria-labelledby="popupTitle">
+    <h2 id="popupTitle" data-t="challengeTitle"></h2>
+    <p id="popupText"></p>
+    <button id="popupStart" class="primary" type="button" data-t="next"></button>
+    <button id="popupLater" class="secondary" type="button" data-t="later"></button>
+  </dialog>
+
   <script src="lesson.js"></script>
   <script src="matcher.js"></script>
+  <script src="fractions.js"></script>
+  <script src="water.js"></script>
   <script src="voice.js"></script>
   <script src="lab.js"></script>
+  <script src="game.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

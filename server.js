@@ -12,7 +12,10 @@ const FILES = {
   '/styles.css': ['styles.css', 'text/css'],
   '/lesson.js': ['lesson.js', 'text/javascript'],
   '/matcher.js': ['matcher.js', 'text/javascript'],
+  '/fractions.js': ['fractions.js', 'text/javascript'],
+  '/water.js': ['water.js', 'text/javascript'],
   '/voice.js': ['voice.js', 'text/javascript'],
+  '/game.js': ['game.js', 'text/javascript'],
   '/lab.js': ['lab.js', 'text/javascript'],
   '/app.js': ['app.js', 'text/javascript']
 };

@@ -49,11 +49,12 @@
     const rec = new Recognition();
     let settled = false;
     let latest = '';
+    let guesses = [];
     let waiting = null;
     rec.lang = lang;
     rec.interimResults = true;
     rec.continuous = false;
-    rec.maxAlternatives = 1;
+    rec.maxAlternatives = 5; // other guesses help when a word like "iron" is misheard
 
     // Stop if the child has said nothing for eight seconds.
     const restartWait = () => {
@@ -68,11 +69,13 @@
       latest = parts.map((r) => r[0].transcript).join(' ').trim();
       onPartial(latest);
       const last = parts[parts.length - 1];
+      const before = parts.slice(0, -1).map((r) => r[0].transcript);
+      guesses = Array.from(last).slice(1).map((guess) => [...before, guess.transcript].join(' ').trim());
       // Some Android phones mark half sentences as final with no confidence score,
       // so in that case wait until listening ends.
       if (last.isFinal && last[0].confidence > 0 && !settled) {
         settled = true;
-        onResult(latest, last[0].confidence);
+        onResult(latest, last[0].confidence, guesses);
       }
     };
     rec.onerror = (event) => {
@@ -86,7 +89,7 @@
       active = null;
       if (!settled) {
         // Some phones end without marking the result final.
-        if (latest) onResult(latest, 0);
+        if (latest) onResult(latest, 0, guesses);
         else onError('no-speech');
       }
       onEnd();

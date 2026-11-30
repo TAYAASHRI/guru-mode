@@ -1,23 +1,38 @@
 // The lesson flow: ask, listen, check, help, report and come back next session.
 (function () {
-  const { STEPS, IDEAS, buildReport } = window.Lesson;
+  const { buildReport, subjects } = window.Lesson;
   const SAVE_KEY = 'guruMode.v1';
   const $ = (id) => document.getElementById(id);
 
-  let state = load() || fresh('en');
+  let state;
+
   let turn = freshTurn();
   let silenceTimer = null;
   let speakId = 0;
   let listenFailures = 0;
   let micUnavailable = !Voice.supported;
 
-  // A new lesson keeps the language, voice speed and history of past sessions.
+  const emptySession = () => ({ queue: [], index: 0, results: {}, review: false, active: false, finished: false, covered: null });
+
+  // A new lesson keeps the settings, gifts, history and the other subjects' progress.
   function fresh(lang, keep = {}) {
     return {
-      lang, slow: keep.slow || false, history: keep.history || [],
-      queue: [], index: 0, results: {}, review: false, active: false, finished: false
+      lang, subject: keep.subject || 'magnets', slow: keep.slow || false, history: keep.history || [],
+      earned: keep.earned || [], saved: keep.saved || {}, ...emptySession()
     };
   }
+
+  // Each subject keeps its own lesson, so switching never loses progress.
+  function switchSubject(id) {
+    const current = Object.fromEntries(Object.keys(emptySession()).map((key) => [key, state[key]]));
+    state.saved = { ...state.saved, [state.subject]: current };
+    Object.assign(state, emptySession(), state.saved[id], { subject: id });
+    save();
+    applyLanguage();
+    goHome();
+    document.querySelector(`input[name="subject"][value="${id}"]`).focus();
+  }
+
   // Everything that resets when Golu asks a new question.
   function freshTurn() {
     return { memory: {}, tries: 0, hinted: false, partials: 0, unclear: 0, sayBack: false, pending: null, nudged: false };
@@ -27,7 +42,8 @@
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-      return saved && Array.isArray(saved.queue) ? saved : null;
+      // Older saves have no subject, so fill in anything that is missing.
+      return saved && Array.isArray(saved.queue) ? { ...fresh(saved.lang, saved), ...saved } : null;
     } catch (error) {
       return null;
     }
@@ -40,8 +56,33 @@
     }
   }
 
-  const pack = () => window.Lesson[state.lang];
+  state = load() || fresh('en');
+
+  const pack = () => window.Lesson.pack(state.lang, state.subject);
+  const ideas = () => subjects[state.subject].ideas;
+  const trap = () => subjects[state.subject].trap;
   const step = () => state.queue[state.index];
+
+  // The subject buttons, named in the chosen language.
+  function drawSubjects() {
+    $('subjects').replaceChildren(...Object.keys(subjects).map((id) => {
+      const words = window.Lesson.pack(state.lang, id);
+      const label = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'subject';
+      radio.value = id;
+      radio.checked = id === state.subject;
+      radio.addEventListener('change', () => switchSubject(id));
+      const text = document.createElement('span');
+      text.textContent = words.title;
+      const area = document.createElement('small');
+      area.textContent = words.area;
+      text.append(area);
+      label.append(radio, text);
+      return label;
+    }));
+  }
 
   function applyLanguage() {
     document.documentElement.lang = state.lang;
@@ -51,15 +92,16 @@
     document.querySelector(`input[name="lang"][value="${state.lang}"]`).checked = true;
     document.querySelectorAll('input.slow').forEach((box) => { box.checked = Boolean(state.slow); });
     Voice.setSlow(state.slow);
+    $('golu').dataset.wear = state.earned.join(' ');
+    drawSubjects();
     $('mic').setAttribute('aria-label', pack().ui.tap);
     $('micLabel').textContent = pack().ui.tap;
     $('progress').setAttribute('aria-label', pack().ui.progress);
   }
 
   function show(screen) {
-    ['start', 'lesson', 'report', 'notebook', 'lab'].forEach((id) => { $(id).hidden = id !== screen; });
-    document.body.classList.toggle('small-golu', screen === 'report' || screen === 'lab');
-    document.body.classList.toggle('no-golu', screen === 'notebook');
+    ['start', 'lesson', 'report', 'notebook', 'lab', 'game'].forEach((id) => { $(id).hidden = id !== screen; });
+    document.body.classList.toggle('small-golu', ['report', 'lab', 'game', 'notebook'].includes(screen));
     $('home').hidden = screen === 'start';
     window.scrollTo(0, 0);
   }
@@ -78,6 +120,7 @@
     Voice.cancel();
     Voice.stopSpeaking();
     setListening(false);
+    Game.stop();
     act('none');
   }
 
@@ -112,7 +155,6 @@
   function nudge() {
     if (turn.nudged || $('lesson').hidden) return;
     turn.nudged = true;
-    $('hintButton').hidden = !pack().hint[step()] || turn.hinted;
     say(pack().say.silent, { look: 'sleepy', wait: false });
   }
 
@@ -127,9 +169,9 @@
 
   // "Golu has learned 2 of 4 ideas", with one star for each.
   function starLine() {
-    const n = IDEAS.filter((id) => state.results[id]).length;
-    const stars = '\u2605'.repeat(n) + '\u2606'.repeat(IDEAS.length - n);
-    return `${stars} ${pack().ui.learned.replace('{n}', n).replace('{total}', IDEAS.length)}`;
+    const n = ideas().filter((id) => state.results[id]).length;
+    const stars = '\u2605'.repeat(n) + '\u2606'.repeat(ideas().length - n);
+    return `${stars} ${pack().ui.learned.replace('{n}', n).replace('{total}', ideas().length)}`;
   }
 
   function resetPanels() {
@@ -149,13 +191,14 @@
     save();
     let question = pack().ask[step()];
     if (state.review) {
-      const intro = IDEAS.includes(step()) && state.results[step()] === 'practice'
+      const intro = ideas().includes(step()) && state.results[step()] === 'practice'
         ? pack().say.review.replace('{idea}', pack().ideas[step()])
         : pack().say.revisit;
       question = `${intro} ${question}`;
     }
-    const looks = { intro: 'happy', metals: 'cheeky' };
-    say(question, { look: looks[step()] || 'curious', before });
+    const look = step() === trap() ? 'cheeky' : step() === 'intro' ? 'happy' : 'curious';
+    $('hintButton').hidden = !pack().hint[step()];
+    say(question, { look, before });
   }
 
   // "reaction" is what Golu says about the last answer, and how he looks saying it.
@@ -166,7 +209,7 @@
   }
 
   function record(id, quality) {
-    if (IDEAS.includes(id)) state.results[id] = quality;
+    if (ideas().includes(id)) state.results[id] = quality;
   }
 
   function accept(outcome) {
@@ -174,14 +217,13 @@
     turn.memory = outcome.memory;
     record(id, turn.hinted || turn.tries > 0 ? 'practice' : 'strong');
     // Golu is surprised when the child catches his mistake.
-    advance(pack().fact[id], id === 'metals' ? 'surprised' : 'happy');
+    advance(pack().fact[id], id === trap() ? 'surprised' : 'happy');
   }
 
   // A confirmed wrong answer, or "I don't know": hint first, then explain.
   function help() {
     const id = step();
     turn.tries += 1;
-    $('hintButton').hidden = true;
     if (!turn.hinted) {
       turn.hinted = true;
       say(pack().hint[id], { look: 'gentle' });
@@ -192,9 +234,14 @@
     say(`${pack().fact[id]} ${pack().say.sayBack}`, { look: 'gentle' });
   }
 
-  // Counts failed attempts and offers buttons and typing after two.
+  // After two failed tries Golu gives a clue and opens typing. Answer buttons come only after that.
   function struggle(message, look = 'puzzled') {
     turn.unclear += 1;
+    if (turn.unclear === 2 && pack().hint[step()] && !turn.hinted) {
+      openTyping(false);
+      giveHint();
+      return;
+    }
     if (turn.unclear >= 2) offerChoices();
     say(message, { look });
   }
@@ -214,13 +261,19 @@
   }
 
   // Every answer (voice, typed or tapped) comes through here.
-  function answerWith(text, { confidence = 0, sure = false } = {}) {
+  function answerWith(text, { confidence = 0, sure = false, guessed = false } = {}) {
     quiet();
     $('problem').textContent = '';
     $('confirm').hidden = true;
-    $('hintButton').hidden = true;
     $('heardText').textContent = text;
     $('transcript').hidden = false;
+
+    // Commands are exact phrases, so they are safe even when confidence is low.
+    const command = Matcher.command(text);
+    if (command) {
+      obey(command);
+      return;
+    }
 
     if (!sure && confidence > 0 && confidence < 0.35) {
       struggle(pack().say.noisy);
@@ -237,9 +290,9 @@
       return;
     }
 
-    const outcome = Matcher.evaluate(step(), text, turn.memory);
-    const doubtful = confidence > 0 && confidence < 0.6;
-    // Never mark an answer wrong until the child agrees with what was heard.
+    const outcome = Matcher.evaluate(step(), text, turn.memory, state.subject);
+    const doubtful = guessed || (confidence > 0 && confidence < 0.6);
+    // Never mark an answer wrong, or accept a second guess, until the child agrees with what was heard.
     if (!sure && (outcome.verdict === 'wrong' || (doubtful && outcome.verdict === 'correct'))) {
       turn.pending = text;
       $('confirm').hidden = false;
@@ -247,6 +300,27 @@
       return;
     }
     handle(outcome);
+  }
+
+  // Hands-free: "repeat", "hint" and "slower" can be spoken at any question.
+  function obey(command) {
+    if (command === 'hint' && pack().hint[step()]) {
+      giveHint();
+      return;
+    }
+    if (command === 'slower') {
+      state.slow = true;
+      save();
+      applyLanguage();
+    }
+    say($('line').textContent, { look: 'happy' });
+  }
+
+  // A playful clue, asked for by voice or tap.
+  function giveHint() {
+    quiet();
+    turn.hinted = true;
+    say(pack().hint[step()], { look: 'gentle', before: { text: pack().ui.clue, look: 'cheeky' } });
   }
 
   function handle(outcome) {
@@ -273,7 +347,7 @@
   }
 
   function finishRecap(text, sure) {
-    const covered = Matcher.coverage(text);
+    const covered = Matcher.coverage(text, state.subject);
     if (!covered.length && turn.tries === 0) {
       turn.tries = 1;
       if (sure) offerChoices();
@@ -294,30 +368,38 @@
   function finish(reaction) {
     state.active = false;
     state.finished = true;
-    const strong = IDEAS.filter((id) => state.results[id] === 'strong').length;
+    const strong = ideas().filter((id) => state.results[id] === 'strong').length;
     // Keep a short history of the last five sessions.
-    state.history = [...(state.history || []), { at: Date.now(), strong }].slice(-5);
+    state.history = [...state.history, { at: Date.now(), strong, subject: state.subject }].slice(-5);
+    // Golu wears a gift for every subject taught to the end.
+    if (!state.earned.includes(state.subject)) state.earned = [...state.earned, state.subject];
+    $('golu').dataset.wear = state.earned.join(' ');
     save();
     showReport(reaction);
   }
 
   function drawHistory() {
-    const past = state.history || [];
+    const past = state.history;
     $('historyBox').hidden = !past.length;
     $('historyList').replaceChildren(...[...past].reverse().map((entry) => {
       const li = document.createElement('li');
       const date = new Date(entry.at).toLocaleDateString(pack().speech, { day: 'numeric', month: 'short' });
-      li.textContent = pack().ui.historyLine
-        .replace('{date}', date).replace('{n}', entry.strong).replace('{total}', IDEAS.length);
+      const subject = entry.subject || 'magnets';
+      const line = pack().ui.historyLine
+        .replace('{date}', date).replace('{n}', entry.strong).replace('{total}', subjects[subject].ideas.length);
+      li.textContent = `${window.Lesson.pack(state.lang, subject).title}, ${line}`;
       return li;
     }));
   }
 
   function showReport(reaction) {
     quiet();
-    const text = buildReport(state.lang, state.results);
+    const text = buildReport(state.lang, state.results, state.subject);
     $('reportText').textContent = text;
-    $('ideaList').replaceChildren(...IDEAS.map((id) => {
+    $('giftLine').textContent = pack().ui.gift.replace('{gift}', pack().gift);
+    $('giftLine').hidden = !state.earned.includes(state.subject);
+    $('reportLab').hidden = state.subject !== 'magnets';
+    $('ideaList').replaceChildren(...ideas().map((id) => {
       const li = document.createElement('li');
       const result = state.results[id];
       li.className = result || 'pending';
@@ -341,7 +423,7 @@
     quiet();
     $('notebook').dataset.from = from;
     $('learned').textContent = starLine();
-    $('pages').replaceChildren(...IDEAS.map((id) => {
+    $('pages').replaceChildren(...ideas().map((id) => {
       const result = state.results[id];
       const li = document.createElement('li');
       li.className = result ? '' : 'empty';
@@ -357,6 +439,9 @@
       li.append(title, body);
       return li;
     }));
+    $('updateText').textContent = '';
+    $('notebookChallenge').hidden = !state.finished;
+    face('curious');
     show('notebook');
     document.querySelector('#notebook h2').focus();
   }
@@ -367,6 +452,20 @@
     show('lab');
     Lab.open();
     $('labTitle').focus();
+  }
+
+  function openGame(from) {
+    // The game uses the microphone, so it needs consent too.
+    if (!$('consent').checked) {
+      goHome();
+      $('note').textContent = pack().ui.needConsent;
+      return;
+    }
+    quiet();
+    $('game').dataset.from = from;
+    show('game');
+    Game.open();
+    document.querySelector('#game h2').focus();
   }
 
   function leave(screen) {
@@ -391,8 +490,31 @@
     }
   }
 
+  // The ideas to revise. The one Golu got wrong on purpose comes first.
+  const weakIdeas = () => ideas()
+    .filter((id) => state.results[id] === 'practice')
+    .sort((first, second) => (second === trap()) - (first === trap()));
+
+  // On a later day, remind the child about the idea that was difficult.
+  function offerRevision() {
+    const last = [...state.history].reverse().find((entry) => entry.subject === state.subject);
+    const [weak] = weakIdeas();
+    const today = new Date().toDateString();
+    if (!state.finished || !weak || !last || new Date(last.at).toDateString() === today) return;
+    $('popupText').textContent = pack().say.review.replace('{idea}', pack().ideas[weak]);
+    $('popup').showModal();
+    voiceParts([[$('popupText').textContent, 'curious']]);
+  }
+
+  // A ten-second spoken update for parents.
+  function playParentUpdate() {
+    const text = window.Lesson.buildUpdate(state.lang, state.results, state.subject);
+    $('updateText').textContent = text;
+    voiceParts([[text, 'proud']]);
+  }
+
   function startLesson() {
-    state = { ...fresh(state.lang, state), queue: [...STEPS], active: true };
+    state = { ...fresh(state.lang, state), queue: window.Lesson.steps(state.subject), active: true };
     show('lesson');
     ask();
   }
@@ -401,10 +523,11 @@
   function startReview() {
     if (!$('consent').checked) {
       goHome();
+      $('note').textContent = pack().ui.needConsent;
       return;
     }
-    const weak = IDEAS.filter((id) => state.results[id] === 'practice');
-    state = { ...state, queue: weak.length ? weak : ['metals'], index: 0, review: true, active: true, finished: false };
+    const weak = weakIdeas();
+    state = { ...state, queue: weak.length ? weak : [trap()], index: 0, review: true, active: true, finished: false };
     show('lesson');
     ask();
   }
@@ -414,11 +537,13 @@
     Lab.close();
     face('happy');
     show('start');
-    $('openNotebook').hidden = !IDEAS.some((id) => state.results[id]);
+    $('openNotebook').hidden = !ideas().some((id) => state.results[id]);
+    $('openLab').hidden = state.subject !== 'magnets';
+    $('openGame').disabled = !$('consent').checked;
     $('resume').hidden = !state.active;
     $('review').hidden = !state.finished;
     $('lastReport').hidden = !state.finished;
-    $('erase').hidden = !(state.active || state.finished || (state.history || []).length);
+    $('erase').hidden = !(state.active || state.finished || state.history.length || Object.keys(state.saved).length);
     // Consent is asked again on every visit before the microphone can be used.
     ['begin', 'resume', 'review'].forEach((id) => { $(id).disabled = !$('consent').checked; });
   }
@@ -457,7 +582,8 @@
         $('heardText').textContent = text;
         $('transcript').hidden = false;
       },
-      onResult(text, confidence) {
+      onResult(text, confidence, guesses = []) {
+        const best = Matcher.choose(step(), [text, ...guesses], turn.memory, state.subject);
         listenFailures = 0;
         micUnavailable = false;
         setListening(false);
@@ -465,7 +591,7 @@
         face('thinking');
         const mine = speakId;
         setTimeout(() => {
-          if (mine === speakId) answerWith(text, { confidence });
+          if (mine === speakId) answerWith(best, { confidence, guessed: best !== text });
         }, 400);
       },
       onError: voiceProblem,
@@ -509,7 +635,15 @@
       $('note').textContent = '';
     });
   });
-  $('consent').addEventListener('change', goHome);
+  $('consent').addEventListener('change', () => {
+    $('note').textContent = '';
+    goHome();
+    if ($('consent').checked) offerRevision();
+  });
+  $('parentUpdate').addEventListener('click', playParentUpdate);
+  $('notebookChallenge').addEventListener('click', startReview);
+  $('popupStart').addEventListener('click', () => { $('popup').close(); startReview(); });
+  $('popupLater').addEventListener('click', () => { $('popup').close(); quiet(); });
   $('begin').addEventListener('click', startLesson);
   $('resume').addEventListener('click', () => { show('lesson'); ask(); });
   $('review').addEventListener('click', startReview);
@@ -521,6 +655,9 @@
   $('reportNotebook').addEventListener('click', () => showNotebook('report'));
   $('openLab').addEventListener('click', () => openLab('start'));
   $('reportLab').addEventListener('click', () => openLab('report'));
+  $('openGame').addEventListener('click', () => openGame('start'));
+  $('reportGame').addEventListener('click', () => openGame('report'));
+  $('gameBack').addEventListener('click', () => leave('game'));
   $('notebookBack').addEventListener('click', () => leave('notebook'));
   $('labBack').addEventListener('click', () => leave('lab'));
   document.querySelectorAll('input.slow').forEach((box) => {
@@ -535,6 +672,7 @@
   $('erase').addEventListener('click', () => {
     try { localStorage.removeItem(SAVE_KEY); } catch (error) { /* nothing saved */ }
     state = fresh(state.lang);
+    applyLanguage();
     goHome();
     $('note').textContent = pack().ui.erased;
   });
@@ -556,12 +694,7 @@
     $('confirm').hidden = true;
     startListening();
   });
-  $('hintButton').addEventListener('click', () => {
-    quiet();
-    $('hintButton').hidden = true;
-    turn.hinted = true;
-    say(pack().hint[step()], { look: 'gentle' });
-  });
+  $('hintButton').addEventListener('click', giveHint);
 
   window.addEventListener('offline', () => {
     Voice.cancel();
@@ -578,7 +711,9 @@
     face('curious');
   });
 
-  Lab.init({ pack, tell: (text, look) => { quiet(); voiceParts([[text, look]]); } });
+  const tell = (text, look) => { quiet(); voiceParts([[text, look]]); };
+  Lab.init({ pack, tell });
+  Game.init({ pack, tell, quiet, face });
   applyLanguage();
   goHome();
   if (!Voice.supported) $('note').textContent = pack().ui.unsupported;

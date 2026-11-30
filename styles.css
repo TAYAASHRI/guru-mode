@@ -116,13 +116,17 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .golu[data-face='worried'] .brow-l { transform: rotate(-20deg); }
 .golu[data-face='worried'] .brow-r { transform: rotate(20deg); }
 
+.golu[data-wear~='magnets'] { margin-top: 1rem; }
+.golu[data-wear~='magnets'] .wear-magnets,
+.golu[data-wear~='fractions'] .wear-fractions,
+.golu[data-wear~='water'] .wear-water { display: inline; }
+
 .golu[data-act='listening'] .waves { display: inline; animation: fade 0.8s ease-in-out infinite alternate; }
 .golu[data-act='listening'] .ear { animation: perk 0.8s ease-in-out infinite alternate; }
 .golu[data-act='speaking'] .mouth { display: none; }
 .golu[data-act='speaking'] .m-talk { display: inline; animation: talk 0.26s ease-in-out infinite alternate; }
 
 body.small-golu .golu { width: 7.5rem; }
-body.no-golu .golu { display: none; }
 
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
 @keyframes hop { 40% { transform: translateY(-12px); } }
@@ -151,6 +155,28 @@ body.no-golu .golu { display: none; }
 .consent input { width: 1.5rem; height: 1.5rem; flex: none; margin-top: 0.2rem; accent-color: var(--brick); }
 .note { margin: 0; color: var(--yellow); }
 .note:empty { display: none; }
+
+.subjects > div { display: flex; gap: 0.6rem; width: 100%; }
+.subjects span { height: 100%; padding: 0.55rem 0.15rem; font-size: 0.85rem; line-height: 1.35; overflow-wrap: anywhere; }
+.subjects small { display: block; font-weight: 400; opacity: 0.8; }
+
+/* Catch Golu and voice commands */
+.tip { margin: 0; text-align: center; color: var(--chalk-soft); font-size: 0.95rem; }
+.transcript-line, .outcome { margin: 0; text-align: center; }
+.transcript-line { color: var(--chalk-soft); }
+.outcome { color: var(--yellow); font-weight: 600; }
+.transcript-line:empty, .outcome:empty { display: none; }
+#saysRight, #saysWrong { flex: 1; }
+
+/* Parent update and next-day challenge */
+.idea-list b { white-space: nowrap; }
+.update:empty { display: none; }
+.update::before { content: none; }
+.popup { width: min(22rem, calc(100% - 2rem)); border: 3px solid var(--yellow); border-radius: 1.25rem; padding: 1.25rem;
+  background: var(--board); color: var(--chalk); text-align: center; }
+.popup::backdrop { background: rgba(8, 20, 16, 0.75); }
+.popup h2 { margin: 0 0 0.5rem; }
+.popup button { display: block; width: 100%; margin-top: 0.6rem; }
 
 /* Lesson screen */
 .bubble {

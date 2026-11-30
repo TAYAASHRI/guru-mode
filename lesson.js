@@ -84,7 +84,7 @@
       silent: 'Take your time. Would you like a hint?',
       recapAgain: 'Tell me what magnets pull, how to test them, and what two poles do.',
       recapDone: 'You are a good teacher.',
-      review: 'Last time we found {idea} tricky. Can you teach me again?',
+      review: 'Last time this was tricky: {idea}. Can you teach me again?',
       revisit: 'Welcome back, teacher! Let’s check one idea again.'
     },
     // Two answer buttons, offered after two failed tries: [right, wrong]
@@ -389,27 +389,136 @@
     names: { nail: 'இரும்பு ஆணி', key: 'இரும்புச் சாவி', foil: 'அலுமினியத் தாள்', wire: 'செம்புக் கம்பி', stick: 'மரக் குச்சி', button: 'பிளாஸ்டிக் பொத்தான்' }
   };
 
-  // Builds the short spoken report from the result of each idea.
-  function buildReport(lang, results) {
-    const pack = { en, hi, ta }[lang] || en;
-    const strong = IDEAS.filter((id) => results[id] === 'strong');
-    const weak = IDEAS.filter((id) => results[id] === 'practice');
-    // "a, b and c"
-    const join = (ids) => {
-      const names = ids.map((id) => pack.ideas[id]);
-      const last = names.pop();
-      return names.length ? names.join(', ') + pack.report.and + last : last;
-    };
+  // Words for choosing a subject, the Catch Golu game, voice commands and gifts.
+  Object.assign(en.ui, {
+    subjectLabel: 'What will you teach?', game: 'Play Catch Golu', gameTitle: 'Catch Golu',
+    gameIntro: 'Golu says five things. Some are wrong. Say “right” or “wrong”.',
+    right: 'Right', wrong: 'Wrong', nextClaim: 'Next', playAgain: 'Play again',
+    caught: 'You caught me!', agreed: 'Yes, that one was true.', missed: 'Look again.',
+    score: 'You judged {n} of {total} correctly.', sayVerdict: 'Say “right” or “wrong”.',
+    voiceTip: 'You can also say “repeat”, “hint” or “slower”.', gift: 'Golu got a gift from this lesson: {gift}!'
+  });
+  Object.assign(hi.ui, {
+    subjectLabel: 'आप क्या सिखाओगे?', game: 'गोलू को पकड़ो खेलें', gameTitle: 'गोलू को पकड़ो',
+    gameIntro: 'गोलू पाँच बातें कहेगा। कुछ गलत हैं। "सही" या "गलत" बोलो।',
+    right: 'सही', wrong: 'गलत', nextClaim: 'आगे', playAgain: 'फिर खेलें',
+    caught: 'आपने मुझे पकड़ लिया!', agreed: 'हाँ, यह बात सच थी।', missed: 'फिर से सोचो।',
+    score: 'आपने {total} में से {n} सही पहचानीं।', sayVerdict: '"सही" या "गलत" बोलो।',
+    voiceTip: 'आप "फिर से बोलो", "इशारा दो" या "धीरे बोलो" भी कह सकते हैं।', gift: 'इस पाठ से गोलू को तोहफ़ा मिला: {gift}!'
+  });
+  Object.assign(ta.ui, {
+    subjectLabel: 'என்ன கற்றுத் தருவாய்?', game: 'கோலுவைப் பிடி விளையாடு', gameTitle: 'கோலுவைப் பிடி',
+    gameIntro: 'கோலு ஐந்து கருத்துகளைச் சொல்வான். சில தவறு. "சரி" அல்லது "தவறு" என்று சொல்.',
+    right: 'சரி', wrong: 'தவறு', nextClaim: 'அடுத்தது', playAgain: 'மீண்டும் விளையாடு',
+    caught: 'என்னைப் பிடித்துவிட்டாய்!', agreed: 'ஆம், அது உண்மைதான்.', missed: 'மீண்டும் யோசி.',
+    score: '{total} இல் {n} சரியாகக் கண்டுபிடித்தாய்.', sayVerdict: '"சரி" அல்லது "தவறு" என்று சொல்.',
+    voiceTip: '"மீண்டும் சொல்", "குறிப்பு கொடு", "மெதுவாக பேசு" என்றும் சொல்லலாம்.', gift: 'இந்தப் பாடத்தில் கோலுவுக்கு ஒரு பரிசு: {gift}!'
+  });
+  Object.assign(en, {
+    title: 'Magnets', area: 'Science', gift: 'a magnet crown',
+    game: [
+      ['Magnets attract iron.', true, 'Iron is attracted to a magnet.'],
+      ['A plastic button sticks to a magnet.', false, 'Plastic is not attracted.'],
+      ['Two north poles pull each other close.', false, 'Like poles push each other away.'],
+      ['Aluminium foil sticks to a magnet.', false, 'Aluminium is not attracted.'],
+      ['A north pole and a south pole attract each other.', true, 'Unlike poles attract.']
+    ]
+  });
+  Object.assign(hi, {
+    title: 'चुंबक', area: 'विज्ञान', gift: 'चुंबक का मुकुट',
+    game: [
+      ['चुंबक लोहे को खींचता है।', true, 'लोहा चुंबक से खिंचता है।'],
+      ['प्लास्टिक का बटन चुंबक से चिपकता है।', false, 'प्लास्टिक नहीं खिंचता।'],
+      ['दो उत्तरी ध्रुव एक-दूसरे को पास खींचते हैं।', false, 'एक जैसे ध्रुव दूर धकेलते हैं।'],
+      ['एल्युमिनियम की पन्नी चुंबक से चिपकती है।', false, 'एल्युमिनियम नहीं खिंचता।'],
+      ['उत्तरी और दक्षिणी ध्रुव एक-दूसरे को खींचते हैं।', true, 'अलग ध्रुव पास खिंचते हैं।']
+    ]
+  });
+  Object.assign(ta, {
+    title: 'காந்தம்', area: 'அறிவியல்', gift: 'காந்தக் கிரீடம்',
+    game: [
+      ['காந்தம் இரும்பை ஈர்க்கும்.', true, 'இரும்பு காந்தத்தால் ஈர்க்கப்படும்.'],
+      ['பிளாஸ்டிக் பொத்தான் காந்தத்தில் ஒட்டும்.', false, 'பிளாஸ்டிக் ஈர்க்கப்படாது.'],
+      ['இரண்டு வட துருவங்கள் ஒன்றையொன்று ஈர்க்கும்.', false, 'ஒத்த துருவங்கள் விலக்கும்.'],
+      ['அலுமினியத் தாள் காந்தத்தில் ஒட்டும்.', false, 'அலுமினியம் ஈர்க்கப்படாது.'],
+      ['வட துருவமும் தென் துருவமும் ஈர்த்துக்கொள்ளும்.', true, 'எதிர் துருவங்கள் ஈர்க்கும்.']
+    ]
+  });
+
+  // Parent update, next-day challenge and clues.
+  Object.assign(en.ui, {
+    next: 'Tomorrow’s Challenge', parent: 'Play Parent Update', clue: 'Psst! Here is a clue.', later: 'Later',
+    challengeTitle: 'Welcome back, teacher!', needConsent: 'Parent: please tick the consent box first.',
+    updateGood: 'Taught well: {list}.', updatePractise: 'Practise tomorrow: {list}.',
+    updateAll: 'Nothing needs extra practice. Great work!', updateNone: 'No ideas taught yet.'
+  });
+  Object.assign(hi.ui, {
+    next: 'कल की चुनौती', parent: 'माता-पिता के लिए अपडेट सुनें', clue: 'सुनो! एक इशारा।', later: 'बाद में',
+    challengeTitle: 'फिर से स्वागत है, गुरुजी!', needConsent: 'माता-पिता: पहले सहमति वाले बॉक्स पर निशान लगाएँ।',
+    updateGood: 'अच्छे से सिखाया: {list}।', updatePractise: 'कल अभ्यास करें: {list}।',
+    updateAll: 'अलग से अभ्यास की ज़रूरत नहीं। शाबाश!', updateNone: 'अभी कोई बात नहीं सिखाई गई।'
+  });
+  Object.assign(ta.ui, {
+    next: 'நாளைய சவால்', parent: 'பெற்றோர் செய்தியைக் கேள்', clue: 'ஷ்ஷ்! ஒரு குறிப்பு.', later: 'பிறகு',
+    challengeTitle: 'மீண்டும் வருக ஆசிரியரே!', needConsent: 'பெற்றோர்: முதலில் ஒப்புதல் பெட்டியைத் தேர்வு செய்யவும்.',
+    updateGood: 'நன்றாகக் கற்பித்தவை: {list}.', updatePractise: 'நாளை பயிற்சி செய்ய: {list}.',
+    updateAll: 'கூடுதல் பயிற்சி தேவையில்லை. அருமை!', updateNone: 'இன்னும் எந்தக் கருத்தும் கற்பிக்கப்படவில்லை.'
+  });
+
+  const packs = { en, hi, ta };
+  // Magnets is built into the language packs above. Other subjects are added by their own files.
+  const subjects = { magnets: { ideas: IDEAS, trap: 'metals' } };
+  function addSubject(id, subject) {
+    subjects[id] = subject;
+  }
+
+  // All the words for one language and one subject.
+  function pack(lang, subject = 'magnets') {
+    const base = packs[lang] || en;
+    const extra = subjects[subject][lang];
+    if (!extra) return base;
+    return { ...base, ...extra, say: { ...base.say, ...extra.say }, report: { ...base.report, ask: extra.reportAsk } };
+  }
+
+  // The questions of a lesson: introduction, four ideas, final explanation.
+  const steps = (subject) => ['intro', ...subjects[subject].ideas, 'recap'];
+
+  // "a, b and c"
+  function joinIdeas(words, ids) {
+    const names = ids.map((id) => words.ideas[id]);
+    const last = names.pop();
+    return names.length ? names.join(', ') + words.report.and + last : last;
+  }
+
+  // About ten seconds of speech: what was taught well and what to practise tomorrow.
+  function buildUpdate(lang, results, subject = 'magnets') {
+    const words = pack(lang, subject);
+    const list = (quality) => subjects[subject].ideas.filter((id) => results[id] === quality);
+    const strong = list('strong');
+    const weak = list('practice');
+    if (!strong.length && !weak.length) return words.ui.updateNone;
     const parts = [];
-    if (strong.length === IDEAS.length) parts.push(pack.report.all);
-    else if (strong.length) parts.push(pack.report.some.replace('{list}', join(strong)));
-    else parts.push(pack.report.none);
-    if (weak.length) parts.push(pack.report.weak.replace('{list}', join(weak)));
-    parts.push(pack.report.ask[weak[0] || 'metals']);
+    if (strong.length) parts.push(words.ui.updateGood.replace('{list}', joinIdeas(words, strong)));
+    parts.push(weak.length ? words.ui.updatePractise.replace('{list}', joinIdeas(words, weak)) : words.ui.updateAll);
     return parts.join(' ');
   }
 
-  const api = { STEPS, IDEAS, en, hi, ta, buildReport };
+  // Builds the short spoken report from the result of each idea.
+  function buildReport(lang, results, subject = 'magnets') {
+    const words = pack(lang, subject);
+    const { ideas, trap } = subjects[subject];
+    const strong = ideas.filter((id) => results[id] === 'strong');
+    const weak = ideas.filter((id) => results[id] === 'practice');
+    const parts = [];
+    if (strong.length === ideas.length) parts.push(words.report.all);
+    else if (strong.length) parts.push(words.report.some.replace('{list}', joinIdeas(words, strong)));
+    else parts.push(words.report.none);
+    if (weak.length) parts.push(words.report.weak.replace('{list}', joinIdeas(words, weak)));
+    parts.push(words.report.ask[weak[0] || trap]);
+    return parts.join(' ');
+  }
+
+  const api = { STEPS, IDEAS, en, hi, ta, subjects, addSubject, pack, steps, buildReport, buildUpdate };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Lesson = api;
 })(this);

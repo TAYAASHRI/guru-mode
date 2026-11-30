@@ -111,3 +111,116 @@ const shape = (value) => (typeof value === 'object' && !Array.isArray(value)
   ? Object.keys(value).sort().map((key) => [key, shape(value[key])]) : typeof value);
 ['hi', 'ta'].forEach((lang) => assert.deepStrictEqual(shape(Lesson[lang]), shape(Lesson.en), `${lang} is missing words`));
 console.log('All three languages are complete.');
+
+require('./fractions.js');
+require('./water.js');
+
+function say(subject, step, said, verdict, memory) {
+  const out = Matcher.evaluate(step, said, memory, subject);
+  assert.strictEqual(out.verdict, verdict, `${subject} ${step}: "${said}" gave ${out.verdict}, expected ${verdict}`);
+  passed += 1;
+  return out;
+}
+
+say('fractions', 'intro', 'I will teach you fractions', 'correct');
+say('fractions', 'equal', 'No, they are not equal', 'correct');
+say('fractions', 'equal', 'nahi barabar hona chahiye', 'correct');
+say('fractions', 'equal', 'Yes', 'wrong');
+const unsure = say('fractions', 'equal', 'No', 'partial');
+say('fractions', 'equal', 'the parts should be equal', 'correct', unsure.memory);
+say('fractions', 'quarter', '1/4', 'correct');
+say('fractions', 'quarter', 'you ate a quarter', 'correct');
+say('fractions', 'quarter', 'one out of four', 'correct');
+say('fractions', 'quarter', '1/2', 'wrong');
+say('fractions', 'whole', '2', 'correct');
+say('fractions', 'whole', 'two halves make one whole', 'correct');
+say('fractions', 'whole', 'four', 'wrong');
+say('fractions', 'compare', 'No, half is bigger than a quarter', 'correct');
+say('fractions', 'compare', 'quarter is smaller', 'correct');
+say('fractions', 'compare', 'No, the quarter is not bigger', 'correct');
+say('fractions', 'compare', 'one fourth is bigger than half', 'wrong');
+say('fractions', 'compare', 'half is smaller than quarter', 'wrong');
+say('fractions', 'compare', 'आधा चौथाई से बड़ा है', 'correct');
+say('fractions', 'compare', 'चौथाई से आधा बड़ा है', 'correct');
+say('fractions', 'compare', 'आधे से चौथाई छोटा है', 'correct');
+say('fractions', 'compare', 'கால் பங்கை விட பாதி பெரியது', 'correct');
+say('fractions', 'compare', 'பாதியை விட கால் பெரியது', 'wrong');
+say('fractions', 'compare', 'yes', 'wrong');
+say('water', 'intro', 'I will teach you about water', 'correct');
+say('water', 'vapour', 'it evaporated', 'correct');
+say('water', 'vapour', 'bhaap ban gaya', 'correct');
+say('water', 'vapour', 'it went into the air', 'partial');
+say('water', 'vapour', 'a bird drank it', 'wrong');
+say('water', 'clouds', 'it makes clouds', 'correct');
+say('water', 'rain', 'as rain', 'correct');
+say('water', 'rain', 'mazhai', 'correct');
+say('water', 'same', 'No, it comes from the sea', 'correct');
+say('water', 'same', 'yes', 'wrong');
+say('water', 'same', 'no', 'partial');
+say('water', 'same', 'நீங்கள் சொல்வது தவறு, கடலில் இருந்து வருகிறது', 'correct');
+
+assert.strictEqual(Matcher.command('Give me a hint'), 'hint');
+assert.strictEqual(Matcher.command('फिर से बोलो'), 'repeat');
+assert.strictEqual(Matcher.command('மெதுவாக பேசு'), 'slower');
+assert.strictEqual(Matcher.command('magnets pull iron'), null);
+['right', "that's true", 'सही', 'சரி'].forEach((t) => assert.strictEqual(Matcher.judge(t), 'right', t));
+['wrong', 'that is not right', 'गलत', 'सही नहीं', 'தவறு', 'illa'].forEach((t) => assert.strictEqual(Matcher.judge(t), 'wrong', t));
+assert.strictEqual(Matcher.judge('banana'), null);
+passed += 15;
+
+// New subjects: every answer button, every report and every language.
+['fractions', 'water'].forEach((subject) => {
+  const { ideas } = Lesson.subjects[subject];
+  ['en', 'hi', 'ta'].forEach((lang) => {
+    const words = Lesson.pack(lang, subject);
+    Lesson.steps(subject).forEach((step) => {
+      const [right, wrong] = words.choices[step];
+      say(subject, step, right, 'correct');
+      if (wrong && step !== 'recap') say(subject, step, wrong, 'wrong');
+      if (step === 'recap') {
+        assert.deepStrictEqual(Matcher.coverage(right, subject), ideas, `${subject} ${lang} recap`);
+      }
+    });
+    for (let n = 0; n < 81; n += 1) {
+      const results = {};
+      ideas.forEach((id, i) => { results[id] = states[Math.floor(n / 3 ** i) % 3]; });
+      const report = Lesson.buildReport(lang, results, subject);
+      assert.ok(report.split(/\s+/).length < 40 && !report.includes('undefined'), `${subject} ${lang}: ${report}`);
+      passed += 1;
+    }
+    assert.deepStrictEqual(shape(Lesson.subjects[subject][lang]), shape(Lesson.subjects[subject].en), `${subject} ${lang}`);
+    assert.strictEqual(words.game.length, 5);
+  });
+});
+console.log(`All ${passed} checks passed, including Fractions and the Water cycle.`);
+
+// Hearing: common mishearings and the speech service's other guesses.
+check('materials', 'they pull I run', 'correct');
+check('materials', 'magnets attract ion', 'correct');
+check('poles', 'they rebel', 'correct');
+say('fractions', 'quarter', 'one quota', 'correct');
+assert.strictEqual(Matcher.choose('materials', ['they pull hire on', 'they pull iron'], {}, 'magnets'), 'they pull iron');
+assert.strictEqual(Matcher.choose('materials', ['mmm', 'magnets pull iron'], {}, 'magnets'), 'magnets pull iron');
+// A clearly understood wrong answer is never swapped for a better guess.
+assert.strictEqual(Matcher.choose('poles', ['they attract', 'they repel'], {}, 'magnets'), 'they attract');
+assert.strictEqual(Matcher.choose('poles', ['in', 'hint'], {}, 'magnets'), 'hint');
+['hint', 'give me a clue', 'हिंट'].forEach((t) => assert.strictEqual(Matcher.command(t), 'hint', t));
+
+// The parent update stays short enough to speak in about ten seconds.
+['magnets', 'fractions', 'water'].forEach((subject) => {
+  ['en', 'hi', 'ta'].forEach((lang) => {
+    const { ideas } = Lesson.subjects[subject];
+    for (let n = 0; n < 81; n += 1) {
+      const results = {};
+      ideas.forEach((id, i) => { results[id] = states[Math.floor(n / 3 ** i) % 3]; });
+      const update = Lesson.buildUpdate(lang, results, subject);
+      assert.ok(update.split(/\s+/).length <= 25 && !update.includes('undefined'), update);
+      passed += 1;
+    }
+  });
+});
+['can I get a hint', 'hint hint', 'hind', 'मुझे एक हिंट चाहिए'].forEach((t) => assert.strictEqual(Matcher.command(t), 'hint', t));
+check('materials', 'चुंबक आयन को खींचता है', 'correct');
+check('materials', 'magnet அயர்ன் ah ottum', 'correct');
+check('poles', 'they pull apart', 'correct');
+console.log(`All ${passed} checks passed, including hearing and parent updates.`);
