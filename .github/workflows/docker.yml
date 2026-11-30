@@ -1,0 +1,9 @@
+name: Docker check
+on: [push, workflow_dispatch]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d
+      - run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000 | grep "Guru Mode"
